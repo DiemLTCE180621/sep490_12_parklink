@@ -78,11 +78,42 @@
       "contracts": "Rental Contracts",
       "complaints": "Complaints"
     },
+    "activity": {
+      "title": "System Activity",
+      "subtitle": "Activity over the past six months. Select a category to see its share in the chart.",
+      "total": "Total Activity",
+      "totalAria": "{{total}} total events in the past six months",
+      "entries_one": "{{total}} event",
+      "entries_other": "{{total}} events",
+      "loading": "Loading activity chart…",
+      "empty": "No activity recorded for this period."
+    },
+    "feeChart": {
+      "subtitle": "Total fees from successful transactions by payment month. Select a bar to see the transactions.",
+      "total": "Total Successful Payments",
+      "year": "Year",
+      "shortMonth": "{{name}}",
+      "monthAction": "{{month}}: {{amount}}. View transactions",
+      "monthTooltip": "View transactions for {{month}}",
+      "loading": "Loading platform fee chart…",
+      "empty": "No platform fee data available.",
+      "transactionsTitle": "Platform Fee Transactions – {{month}}",
+      "successfulCount_one": "{{total}} successful transaction",
+      "successfulCount_other": "{{total}} successful transactions",
+      "loadingTransactions": "Loading transactions…",
+      "loadTransactionsError": "Unable to load transactions for this month.",
+      "emptyTransactions": "No successful platform fee transactions this month.",
+      "selectMonth": "Select a month on the chart to view its transactions."
+    },
+    "currency": "{{amount}} VND",
     "title": "System Overview",
     "subtitle": "Current operating performance of ParkLink",
     "exportBtn": "Export Overview Report",
     "exporting": "Exporting file...",
-    "refreshBtn": "Refresh"
+    "refreshBtn": "Refresh",
+    "retry": "Retry",
+    "loadError": "Unable to load the system overview.",
+    "exportError": "Unable to export the overview report."
   },
   "users": {
     "title": "User Account Management",
@@ -106,6 +137,23 @@
       "resetPassword": "Reset Password",
       "lock": "Lock Account",
       "unlock": "Unlock Account"
+    },
+    "editModal": {
+      "title": "Edit User #{{id}}",
+      "subtitle": "Update the user's full name and contact phone number",
+      "loginEmail": "Sign-in Email",
+      "fullNamePlaceholder": "Enter full name",
+      "phonePlaceholder": "Enter a 10-digit phone number",
+      "phoneHint": "Enter exactly 10 digits starting with 0.",
+      "save": "Save Changes",
+      "success": "User details updated successfully.",
+      "errors": {
+        "invalidName": "Enter a name with at least two letters and no numbers or special characters.",
+        "invalidPhone": "Enter a 10-digit phone number starting with 0 (for example, 0912345678).",
+        "phoneInUse": "This phone number is already used by another account.",
+        "userNotFound": "This user account could not be found.",
+        "updateFailed": "Unable to update the user. Please try again."
+      }
     },
     "empty": "No matching accounts found!"
   },
@@ -258,6 +306,23 @@
     "unlockSuccess": "Facility unlocked successfully!",
     "loadError": "Unable to load facilities.",
     "actionError": "Unable to update the facility.",
+    "edit": {
+      "title": "Edit Parking Facility",
+      "subtitle": "Update facility details and its location on the map.",
+      "backToList": "Back to Facilities",
+      "backToDashboard": "Back to Dashboard",
+      "loading": "Loading facility details...",
+      "notFound": "The parking facility could not be found.",
+      "loadError": "Unable to load facility details.",
+      "location": "Address and GPS Location",
+      "fields": {
+        "capacity": "Capacity (parking spaces)",
+        "price_per_month": "Monthly Rent (VND)",
+        "system_fee": "Platform Fee (VND)"
+      },
+      "saving": "Saving...",
+      "save": "Save Changes"
+    },
     "details": {
       "providerInfo": "Provider Information",
       "fullName": "Full name",
@@ -278,54 +343,71 @@
     }
   },
   "contracts": {
-    "title": "Platform Contract Management",
-    "subtitle": "Track all monthly parking rental contracts between Customers and Providers",
+    "title": "Rental Contract Management",
+    "subtitle": "List of all electronic confirmation records and rental contracts stored in the system.",
     "totalCount": "Total: {{count}} contracts",
-    "searchPlaceholder": "Search by contract code, facility name or customer...",
-    "ui": {
-      "loadError": "Unable to load contracts.",
+    "refresh": "Refresh",
+    "loadError": "Unable to load rental contracts!",
+    "retry": "Retry",
+    "loading": "Loading rental contracts...",
+    "kpis": {
+      "total": "Total Contracts",
+      "totalSub": "All contracts on platform",
       "active": "Active",
-      "pendingSignature": "Awaiting customer signature",
-      "expired": "Expired",
-      "cancelled": "Cancelled",
-      "terminated": "Terminated",
-      "title": "Rental Contract Management",
-      "subtitle": "All contracts and electronic confirmation records stored in the system.",
-      "refresh": "Refresh",
-      "totalContracts": "Total Contracts",
-      "allSystem": "Across the system",
-      "activeHint": "Contracts in progress",
-      "pendingHint": "Awaiting tenant confirmation",
-      "search": "Search",
+      "activeSub": "Currently active contracts",
+      "pending": "Pending Signature",
+      "pendingSub": "Awaiting customer confirmation"
+    },
+    "filters": {
+      "searchPlaceholder": "Search by contract code, customer, facility, plate...",
+      "searchButton": "Search",
       "allStatuses": "All statuses",
+      "statusActive": "Active (ACTIVE)",
+      "statusPending": "Pending Signature (PENDING)",
+      "statusExpired": "Expired (EXPIRED)",
+      "statusCancelled": "Cancelled (CANCELLED)",
+      "statusTerminated": "Terminated (TERMINATED)",
       "from": "From:",
       "to": "To:",
-      "filter": "Filter",
-      "clearFilters": "Clear filters",
-      "resetFilters": "Reset filters",
-      "loading": "Loading contracts...",
-      "retry": "Retry",
-      "empty": "No contracts found",
-      "emptyHint": "Try changing the filters or search term",
+      "filterButton": "Filter",
+      "resetTitle": "Reset filters",
+      "resetButton": "Clear"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "PENDING_SIGNATURE": "Pending Signature",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Cancelled",
+      "TERMINATED": "Terminated"
+    },
+    "empty": {
+      "title": "No contracts found",
+      "subtitle": "Try adjusting your filters or search keywords"
+    },
+    "table": {
       "code": "Contract Code",
-      "customer": "Tenant (Party B)",
+      "customer": "Customer (Party B)",
       "facility": "Parking Facility (Party A)",
-      "vehicleSpot": "Vehicle / Parking Spot",
-      "period": "Term",
+      "vehicle": "Vehicle / Spot",
+      "duration": "Term",
       "status": "Status",
       "actions": "Actions",
-      "details": "Details",
-      "previous": "Previous",
-      "next": "Next",
-      "created": "Created:",
-      "provider": "Provider:",
-      "spot": "Spot:",
-      "unknownCustomer": "Customer",
-      "unknownFacility": "Parking facility",
-      "unknownPlate": "Unknown license plate",
-      "freeSpot": "Unassigned",
-      "searchPlaceholder": "Search by contract code, customer, facility, or plate...",
-      "pageSummary": "Showing {{shown}} / {{total}} contracts (Page {{page}} / {{pages}})"
+      "createdAt": "Issued:",
+      "customerFallback": "Customer",
+      "facilityFallback": "Parking Facility",
+      "ownerPrefix": "Owner:",
+      "unknownPlate": "Unknown plate",
+      "spotLabel": "Spot:",
+      "spotFallback": "Free-choice",
+      "detailButton": "Details"
+    },
+    "pagination": {
+      "showing": "Showing",
+      "of": "of",
+      "contracts": "contracts",
+      "page": "Page",
+      "prev": "Prev",
+      "next": "Next"
     }
   },
   "complaints": {
@@ -663,7 +745,61 @@
   },
   "platformFees": {
     "title": "Platform Fee Configuration",
-    "subtitle": "Manage platform commission rates and service fee schedules"
+    "subtitle": "Manage platform commission rates and service fee schedules",
+    "form": {
+      "back": "Back to Platform Fee Management",
+      "createTitle": "Create Platform Fee Package",
+      "editTitle": "Edit Platform Fee Package",
+      "subtitle": "Set a one-time platform fee based on parking capacity (up to 15 spaces).",
+      "name": "Package Name",
+      "namePlaceholder": "Example: Small Parking Package (1–3 spaces)",
+      "amount": "One-Time Platform Fee",
+      "amountPlaceholder": "Example: 2000000",
+      "currency": "VND",
+      "minSlots": "Minimum Parking Spaces",
+      "minSlotsExample": "Example: 1",
+      "maxSlots": "Maximum Parking Spaces",
+      "maxSlotsExample": "Example: 3 (maximum 15)",
+      "maxSlotsPlaceholder": "3 (maximum 15)",
+      "slotRangeHint": "1 to 15 spaces",
+      "maxSlotsHint": "Up to 15 spaces",
+      "status": "Package Status",
+      "statusHint": "(Controls whether the package applies)",
+      "active": "Activate Now",
+      "activeHint": "Apply this package to eligible parking facility registrations.",
+      "inactive": "Keep Inactive",
+      "inactiveHint": "Save this package without using it in fee calculations.",
+      "description": "Description",
+      "optional": "(Optional)",
+      "descriptionPlaceholder": "Enter notes or a description for this package…",
+      "rule": "Fee rule: Charge <strong>{{fee}}</strong> for facilities with <strong>{{slots}}</strong>.",
+      "ruleFee": "{{amount}} VND",
+      "ruleExactSlots_one": "exactly {{count}} space",
+      "ruleExactSlots_other": "exactly {{count}} spaces",
+      "ruleSlotRange": "{{min}}–{{max}} spaces",
+      "feePerFacility": "{{amount}} VND per facility",
+      "cancel": "Cancel",
+      "create": "Create Package",
+      "creating": "Creating Package…",
+      "save": "Save Changes",
+      "saving": "Saving…",
+      "loading": "Loading platform fee details…",
+      "created": "Platform fee package \"{{name}}\" created.",
+      "updated": "Platform fee package \"{{name}}\" updated.",
+      "errors": {
+        "name": "Enter a package name.",
+        "minSlots": "Minimum parking spaces must be a whole number of at least 1.",
+        "slotLimit": "This fee model supports up to 15 parking spaces.",
+        "maxSlotsRequired": "Enter the maximum number of parking spaces.",
+        "slotOrder": "Maximum parking spaces must be at least the minimum ({{min}}).",
+        "overlap": "{{min}}–{{max}} spaces overlaps with \"{{name}}\" ({{existingMin}}–{{existingMax}} spaces). Choose a different range.",
+        "amount": "Enter a valid platform fee of 0 VND or more.",
+        "create": "Unable to create the platform fee package.",
+        "save": "Unable to update the platform fee package.",
+        "notFound": "The platform fee package could not be found.",
+        "load": "Unable to load platform fee details."
+      }
+    }
   },
   "vehicleTypes": {
     "title": "Vehicle Type Management",
@@ -756,80 +892,154 @@
   "broadcast": {
     "title": "System Broadcast Announcements",
     "subtitle": "Send urgent alerts or announcements to all ParkLink users",
-    "ui": {
-      "webTab": "Web Notifications",
-      "emailTab": "Email Notifications",
-      "webTitle": "Send a system notification",
-      "webSubtitle": "Send notifications to active platform users",
-      "online": "Online notification",
-      "recipient": "Recipients",
-      "emailRecipient": "Email recipients",
-      "allUsers": "All users",
-      "customers": "Parking customers",
-      "providers": "Parking providers",
-      "category": "Notification category",
-      "maintenance": "System maintenance",
-      "policyUpdate": "Policy and terms update",
-      "promotion": "Promotions and platform news",
-      "general": "General notification",
-      "priority": "Priority",
-      "normal": "Normal",
-      "important": "Important",
-      "urgent": "Urgent",
-      "notificationTitle": "Notification title",
-      "notificationContent": "Notification content",
-      "characters": "characters",
-      "displayOptions": "Display options:",
-      "showToast": "Show pop-up notification on screen",
-      "saveHistory": "Save to notification history",
-      "webSent": "Notification sent successfully!",
-      "taskId": "Task ID:",
-      "recipients": "Recipients:",
-      "time": "Time:",
-      "refresh": "Reset",
-      "sendTestSelf": "Send a test to me",
-      "sendNotification": "Send notification",
-      "emailTitle": "Send an email notification",
-      "emailSubtitle": "Compose and send notifications to user email addresses",
-      "emailService": "Email service",
-      "emailMaintenance": "Maintenance and technical updates",
-      "emailPolicy": "Policy change notice",
-      "emailNews": "ParkLink newsletter and promotions",
-      "emailSubject": "Email subject",
-      "emailContent": "Email content",
-      "htmlHint": "Supports plain text or basic HTML tags (<p>, <strong>, <ul>, <li>, <a>, <br>...)",
-      "extraOptions": "Additional options:",
-      "signature": "Include ParkLink signature and hotline 1900",
-      "privacy": "Include privacy and security information",
-      "emailQueued": "Email delivery task created!",
-      "queuedCount": "Emails queued:",
-      "createdAt": "Created at:",
-      "sendEmailTest": "Send test email",
-      "sendEmail": "Send email notification",
-      "webTitleRequired": "Notification title is required.",
-      "webContentRequired": "Notification content is required.",
-      "webTestSuccess": "Test notification sent successfully!",
-      "webSuccess": "Notification sent to {{count}} users!",
-      "webError": "Unable to send notification.",
-      "emailSubjectRequired": "Email subject is required.",
-      "emailContentRequired": "Email content is required.",
-      "invalidTestEmail": "Enter a valid test email address.",
-      "emailTestSuccess": "Test email sent to {{email}}!",
-      "emailSuccess": "Email delivery queued for {{count}} users!",
-      "emailError": "Unable to send email notification.",
-      "webTitlePlaceholder": "Example: Scheduled maintenance from 00:00 to 02:00 on 25/11",
-      "webContentPlaceholder": "Enter the notification message for users...",
-      "emailSubjectPlaceholder": "Example: [ParkLink] Policy update and scheduled maintenance",
-      "emailContentPlaceholder": "<p>Dear ParkLink users and partners,</p><p>We are writing to announce scheduled maintenance for the payment and facility management systems...</p>",
-      "testEmailPlaceholder": "Test email (e.g. test@gmail.com)...",
-      "characterCount": "{{count}}/{{max}} characters",
-      "recipientsCount": "{{count}} users",
-      "queuedEmails": "{{count}} addresses"
+    "tabs": {
+      "web": "Web Push Notification",
+      "email": "Email Broadcast"
+    },
+    "web": {
+      "headerTitle": "Send System Web Notification",
+      "headerSubtitle": "Send real-time notifications directly to active users on the platform",
+      "liveBadge": "Live Notification",
+      "targetLabel": "Target Audience",
+      "targets": {
+        "ALL": "All users",
+        "CUSTOMER": "Customers (Renters)",
+        "PROVIDER": "Parking Providers"
+      },
+      "categoryLabel": "Notification Type",
+      "categories": {
+        "maintenance": "System Maintenance",
+        "policy": "Policy & Terms Update",
+        "promo": "Promotions & Platform News",
+        "general": "General Announcement"
+      },
+      "priorityLabel": "Priority Level",
+      "priorities": {
+        "normal": "Normal",
+        "important": "Important",
+        "urgent": "Urgent"
+      },
+      "titleLabel": "Notification Title",
+      "titleCounter": "{{count}}/120 characters",
+      "titlePlaceholder": "e.g., Scheduled system maintenance 00:00 - 02:00 on Nov 25",
+      "contentLabel": "Notification Content",
+      "contentCounter": "{{count}}/500 characters",
+      "contentPlaceholder": "Enter detailed notification message to send to users...",
+      "optionsLabel": "Display options:",
+      "showToastOption": "Show floating toast alert on screen",
+      "saveToDbOption": "Save to notification history",
+      "summary": {
+        "title": "Notification sent successfully!",
+        "taskId": "Task ID:",
+        "recipients": "Recipients:",
+        "recipientsValue": "{{count}} users",
+        "time": "Timestamp:"
+      },
+      "reset": "Reset",
+      "testButton": "Send Test to Me",
+      "submitButton": "Send Notification",
+      "validation": {
+        "titleRequired": "Notification title cannot be empty!",
+        "contentRequired": "Notification content cannot be empty!",
+        "testSuccess": "Test notification sent successfully!",
+        "sendSuccess": "Notification sent successfully to {{count}} users!",
+        "allUsers": "all",
+        "sendError": "Failed to send notification!"
+      }
+    },
+    "email": {
+      "headerTitle": "Send Email Broadcast",
+      "headerSubtitle": "Compose and send announcements directly to users' email inboxes",
+      "serviceBadge": "Email Service",
+      "targetLabel": "Email Recipients",
+      "categoryLabel": "Announcement Type",
+      "categories": {
+        "maintenance": "Maintenance & Technical Updates",
+        "policy": "Policy Change Notice",
+        "newsletter": "ParkLink Newsletter & Promotions"
+      },
+      "subjectLabel": "Email Subject",
+      "subjectCounter": "{{count}}/120 characters",
+      "subjectPlaceholder": "e.g., [ParkLink] Policy Update and Scheduled System Maintenance",
+      "contentLabel": "Email Content",
+      "contentCounter": "{{count}}/5,000 characters",
+      "contentPlaceholder": "<p>Dear ParkLink Users and Partners,</p><p>We would like to inform you about our scheduled maintenance for the payment gateway and parking management infrastructure...</p>",
+      "htmlHint": "Supports plain text or basic HTML formatting tags (<p>, <strong>, <ul>, <li>, <a>, <br>...)",
+      "optionsLabel": "Additional options:",
+      "attachSignature": "Attach ParkLink signature & Hotline 1900",
+      "privacyNote": "Include security & privacy notice",
+      "summary": {
+        "title": "Email broadcast queued!",
+        "taskId": "Task ID:",
+        "queued": "Estimated emails queued:",
+        "queuedValue": "{{count}} addresses",
+        "time": "Created at:"
+      },
+      "reset": "Reset",
+      "testPlaceholder": "Test email (e.g., test@gmail.com)...",
+      "testButton": "Send Test",
+      "submitButton": "Send Email Broadcast",
+      "validation": {
+        "subjectRequired": "Email subject cannot be empty!",
+        "contentRequired": "Email content cannot be empty!",
+        "invalidTestEmail": "Invalid test email address (must contain @)!",
+        "testSuccess": "Test email sent successfully to {{email}}!",
+        "sendSuccess": "Email broadcast queued for {{count}} users!",
+        "sendError": "Failed to send email broadcast!"
+      }
     }
   },
   "timelineSettings": {
-    "title": "System Timeline Settings",
-    "subtitle": "Configure automated deadlines for request cancellation, payments and renewals"
+    "badge": "System Administration",
+    "title": "Rental Process Timeline Configuration",
+    "subtitle": "Configure automated processing deadlines for the parking rental cycle: reservation request response time, electronic contract creation, contract signing, and termination notice period.",
+    "lastUpdated": "Last updated:",
+    "by": "by {{name}}",
+    "system": "System",
+    "you": "You",
+    "loading": "Loading timeline configuration...",
+    "duration": "Duration:",
+    "unit": "Unit:",
+    "units": {
+      "MINUTES": "Minutes",
+      "HOURS": "Hours",
+      "DAYS": "Days"
+    },
+    "targets": {
+      "provider": "Applies to parking provider",
+      "customer": "Applies to tenant / customer",
+      "both": "Applies to both parties"
+    },
+    "fields": {
+      "reservationResponse": {
+        "title": "Reservation response deadline",
+        "description": "Maximum time for provider to respond (Accept or Reject) to rental request. If expired, system will automatically cancel the request."
+      },
+      "contractCreation": {
+        "title": "Contract creation deadline after approval",
+        "description": "Time for provider to generate e-contract after accepting the request. If expired, rental request will automatically cancel."
+      },
+      "contractSigning": {
+        "title": "Customer contract signing deadline",
+        "description": "Time for customer to review and sign e-contract. If expired without signature, contract and rental request will automatically cancel."
+      },
+      "terminationNotice": {
+        "title": "Contract termination notice period",
+        "description": "Minimum advance notice period a party must provide before terminating a rental contract before agreed term."
+      }
+    },
+    "buttons": {
+      "resetDefaults": "Restore Defaults",
+      "saving": "Saving configuration...",
+      "save": "Save Timeline Configuration"
+    },
+    "messages": {
+      "loadError": "Unable to load system timeline configuration!",
+      "resetSuccess": "Default values restored. Click \"Save Timeline Configuration\" to confirm.",
+      "validationError": "Timeline values must be positive numbers greater than 0!",
+      "updateSuccess": "System timeline configuration updated successfully!",
+      "updateError": "Error saving timeline configuration!"
+    }
   },
   "policies": {
     "title": "System Policies & Terms",
@@ -950,12 +1160,13 @@
       "lockTitle": "Confirm Lock Account",
       "unlockTitle": "Confirm Unlock Account",
       "resetTitle": "Reset Password",
-      "lockPrompt": "Are you sure you want to lock the account of {{name}}? Once locked, this account will immediately be denied login to ParkLink.",
+      "lockPrompt": "Are you sure you want to <strong>lock the account</strong> for <strong>{{name}}</strong>? The user will immediately lose access to ParkLink.",
+      "lockNoteProviderGeneric": "Note: The linked parking facility will be hidden and pending reservations will be cancelled.",
       "lockNoteProvider": "Note: Parking facility \"{{facility}}\" will be hidden and pending reservation requests will be cancelled.",
       "lockNoteCustomer": "Note: Pending reservation requests from this customer will be cancelled.",
       "lockNoteInspector": "Note: Facilities assigned to this inspector will be returned to pending status.",
-      "unlockPrompt": "Are you sure you want to unlock the account of {{name}}? The user will be able to log in normally again.",
-      "resetPrompt": "The system will generate a temporary password and send it via email to {{email}}. The user must change password on next login.",
+      "unlockPrompt": "Are you sure you want to <strong>unlock the account</strong> for <strong>{{name}}</strong>? The user will be able to sign in again.",
+      "resetPrompt": "ParkLink will generate a temporary password and email it to <strong>{{email}}</strong>. The user must change it the next time they sign in.",
       "cancel": "Cancel",
       "confirmLock": "Lock Account",
       "confirmUnlock": "Unlock Account",
@@ -987,58 +1198,6 @@
       "viewReservationsDesc": "Track monthly parking request history",
       "manageFacilities": "Manage Facilities",
       "manageFacilitiesDesc": "Audit and configure parking facilities"
-    }
-  },
-  "timelineSettings": {
-    "badge": "System Administration",
-    "title": "Rental Process Timeline Configuration",
-    "subtitle": "Configure automated processing deadlines for the parking rental cycle: reservation request response time, electronic contract creation, contract signing, and termination notice period.",
-    "lastUpdated": "Last updated:",
-    "by": "by {{name}}",
-    "system": "System",
-    "you": "You",
-    "loading": "Loading timeline configuration...",
-    "duration": "Duration:",
-    "unit": "Unit:",
-    "units": {
-      "MINUTES": "Minutes",
-      "HOURS": "Hours",
-      "DAYS": "Days"
-    },
-    "targets": {
-      "provider": "Applies to parking provider",
-      "customer": "Applies to tenant / customer",
-      "both": "Applies to both parties"
-    },
-    "fields": {
-      "reservationResponse": {
-        "title": "Reservation response deadline",
-        "description": "Maximum time for provider to respond (Accept or Reject) to rental request. If expired, system will automatically cancel the request."
-      },
-      "contractCreation": {
-        "title": "Contract creation deadline after approval",
-        "description": "Time for provider to generate e-contract after accepting the request. If expired, rental request will automatically cancel."
-      },
-      "contractSigning": {
-        "title": "Customer contract signing deadline",
-        "description": "Time for customer to review and sign e-contract. If expired without signature, contract and rental request will automatically cancel."
-      },
-      "terminationNotice": {
-        "title": "Contract termination notice period",
-        "description": "Minimum advance notice period a party must provide before terminating a rental contract before agreed term."
-      }
-    },
-    "buttons": {
-      "resetDefaults": "Restore Defaults",
-      "saving": "Saving configuration...",
-      "save": "Save Timeline Configuration"
-    },
-    "messages": {
-      "loadError": "Unable to load system timeline configuration!",
-      "resetSuccess": "Default values restored. Click \"Save Timeline Configuration\" to confirm.",
-      "validationError": "Timeline values must be positive numbers greater than 0!",
-      "updateSuccess": "System timeline configuration updated successfully!",
-      "updateError": "Error saving timeline configuration!"
     }
   },
   "amenitySettings": {
@@ -1132,6 +1291,149 @@
       "createSuccess": "Amenity created successfully!",
       "updateSuccess": "Amenity updated successfully!",
       "actionFailed": "Action failed!"
+    }
+  },
+  "registrationDetail": {
+    "backToInspections": "Back to Inspection Tasks",
+    "backToRegistrations": "Back to Facility Approvals",
+    "registrationId": "Application ID:",
+    "recordBadge": "APPLICATION #{{id}}",
+    "submittedOn": "Submitted on:",
+    "statuses": {
+      "pendingReview": "Pending Review",
+      "preparing": "Pending Field Inspection",
+      "inspected": "Inspected - Pending Approval",
+      "approved": "Officially Approved",
+      "rejected": "Rejected",
+      "unknown": "Unknown"
+    },
+    "stepper": {
+      "title": "Application Approval Process",
+      "step1Title": "Application Submitted",
+      "step1Desc": "Provider submitted initial details",
+      "step2Title": "Preliminary Review",
+      "step2Desc": "Admin verified documents",
+      "step3Title": "Field Inspection",
+      "step3Desc": "On-site premises check & photos",
+      "step4Title": "Final Approval",
+      "step4Desc": "Activate facility account"
+    },
+    "facilityInfo": {
+      "title": "Parking Facility Details",
+      "facilityName": "Facility Name",
+      "capacityAfterSurvey": "Capacity after inspection",
+      "capacityProposed": "Initially proposed capacity",
+      "capacityUnit": "{{count}} parking spots",
+      "desiredPrice": "Desired Rental Price",
+      "priceUnit": "{{price}} VND / month",
+      "platformFee": "Platform Fee",
+      "feeUnit": "{{fee}} VND",
+      "addressAfterSurvey": "Address after inspection",
+      "addressRegistered": "Declared address",
+      "gps": "GPS Coordinates",
+      "openGoogleMaps": "Open Google Maps →",
+      "amenities": "Included Amenities",
+      "defaultAmenity": "Amenity"
+    },
+    "surveyReport": {
+      "title": "Field Inspection Survey Report",
+      "subtitle": "Enter surveyed capacity, verify actual location, and attach 4 mandatory photos of the premises",
+      "capacityLabel": "Actual Capacity (Vehicles)",
+      "capacityPlaceholder": "e.g. 30",
+      "capacityHint": "Actual number of parking spots verified and measured on site.",
+      "locationLabel": "Actual Facility Location",
+      "locationHint": "Review declared address, then drag pin or select precise location on map.",
+      "photosLabel": "Premises Photos (4 Angles Required)",
+      "photo1Title": "1. Entry Route",
+      "photo1Hint": "Clear view of driveway and entry width",
+      "photo2Title": "2. Facility Overview",
+      "photo2Hint": "Wide view of grounds and parking layout",
+      "photo3Title": "3. Entrance Gate",
+      "photo3Hint": "Gate, entrance barrier, or signage",
+      "photo4Title": "4. Alternate Angle / Surface",
+      "photo4Hint": "Ground surface, roofing, or special angles",
+      "selected": "Selected",
+      "changePhoto": "Change photo",
+      "deletePhoto": "Remove",
+      "choosePhoto": "Select or capture photo",
+      "photoTypes": "PNG, JPG, JPEG",
+      "additionalTitle": "5. Additional Photos (Optional)",
+      "additionalHint": "Upload additional angles or details if needed",
+      "additionalCount": "{{count}} photos",
+      "addMorePhoto": "Add photo",
+      "submitting": "Uploading to Cloudinary & Submitting...",
+      "submit": "Submit Inspection Report"
+    },
+    "gallery": {
+      "title": "Facility & Site Inspection Photos",
+      "totalPhotos": "Total: {{count}} photos",
+      "primary": "Primary",
+      "viewZoom": "Click to zoom",
+      "noPhotos": "No photos uploaded for this facility yet.",
+      "inspectorWillUpdate": "The field inspector will upload photos upon completing the on-site survey form above."
+    },
+    "provider": {
+      "title": "Provider Information",
+      "role": "Facility Owner Partner",
+      "unupdated": "Not updated",
+      "emailNA": "N/A"
+    },
+    "inspector": {
+      "title": "Field Inspector",
+      "unassigned": "Unassigned",
+      "notSpecified": "Not specified",
+      "change": "Reassign",
+      "assign": "Assign",
+      "addressNA": "Address not updated",
+      "waitingAssignment": "Application is pending preliminary review and inspector assignment.",
+      "noInspectorNotice": "No inspector has been assigned yet. You can assign one now."
+    },
+    "actions": {
+      "titleInspector": "Inspection Mission",
+      "titleAdmin": "Approval Decision",
+      "surveyWorkflowTitle": "On-site procedure:",
+      "surveyStep1": "Verify location and entrance road width",
+      "surveyStep2": "Measure actual vehicle capacity",
+      "surveyStep3": "Capture 4 mandatory premises photos",
+      "surveyStep4": "Fill survey report on the left and submit",
+      "goToReportForm": "Go to Survey Report Form ↓",
+      "fillReport": "Fill Inspection Report",
+      "surveyReportSubmitted": "Survey report submitted",
+      "surveyCompleted": "Survey Completed",
+      "waitingAdminApproval": "Field report submitted successfully. Awaiting Admin final review and approval.",
+      "approvedNotice": "Facility Approved!",
+      "currentStatus": "Current status:",
+      "pendingNotice": "Admin needs to verify application validity and assign an on-site field inspector.",
+      "pendingPreliminary": "Application pending preliminary review:",
+      "preliminaryAndAssign": "Approve Preliminary & Assign Inspector",
+      "rejectApplication": "Reject this application",
+      "inSurveyNotice": "Under Field Inspection:",
+      "assignedTo": "Assigned inspector: {{name}} (Phone: {{phone}}).",
+      "noInspectorAssignedYet": "No inspector has been assigned yet.",
+      "changeInspector": "Change Inspector",
+      "assignInspector": "Assign Inspector",
+      "surveyDoneNotice": "Field survey data has been uploaded. Admin can review and finalize approval to issue account credentials and payment instructions to the Provider.",
+      "finalizeAndIssue": "Finalize Approval & Issue Password",
+      "finalizeTitle": "Final Approval & Issue Password",
+      "approvedDesc": "The facility is approved and the Provider account has been granted access.",
+      "rejectedTitle": "Application Rejected",
+      "rejectedDesc": "The registration was rejected and notification with reasons has been emailed to the Provider."
+    },
+    "loading": "Loading application details...",
+    "notFoundTitle": "Information Not Found",
+    "notFoundDesc": "Application does not exist or has been deleted.",
+    "backToList": "Back to list",
+    "retry": "Try again",
+    "alerts": {
+      "reportSuccess": "Inspection report submitted successfully! Facility data updated.",
+      "reportError": "Error submitting report: {{message}}",
+      "finalizeSuccess": "Officially approved! Payment details and credentials have been emailed to Provider.",
+      "rejectReasonRequired": "Please enter a rejection reason!",
+      "rejectSuccess": "Application rejected successfully!",
+      "actionFailed": "Action failed: {{message}}",
+      "preliminarySuccess": "Preliminary approval and inspector assignment complete! Provider notified via email.",
+      "reassignSuccess": "Inspector reassigned successfully!",
+      "generalError": "An error occurred while processing!"
     }
   }
 }
