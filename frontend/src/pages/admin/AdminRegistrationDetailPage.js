@@ -23,7 +23,8 @@ import {
   Car,
   Upload,
   Camera,
-  UserCheck
+  UserCheck,
+  X
 } from 'lucide-react';
 import adminService from '../../services/adminService';
 import inspectorService from '../../services/inspectorService';
@@ -128,10 +129,27 @@ const AdminRegistrationDetailPage = () => {
   };
 
   const handleAdditionalFiles = (files) => {
-    const fileList = Array.from(files);
-    setUploadedFiles((prev) => ({ ...prev, additional: fileList }));
+    const fileList = Array.from(files || []);
+    if (fileList.length === 0) return;
+    setUploadedFiles((prev) => ({ ...prev, additional: [...prev.additional, ...fileList] }));
     const urls = fileList.map((f) => URL.createObjectURL(f));
-    setFilePreviews((prev) => ({ ...prev, additional: urls }));
+    setFilePreviews((prev) => ({ ...prev, additional: [...prev.additional, ...urls] }));
+  };
+
+  const handleRemoveAdditionalFile = (index) => {
+    setUploadedFiles((prev) => ({
+      ...prev,
+      additional: prev.additional.filter((_, i) => i !== index),
+    }));
+    setFilePreviews((prev) => {
+      if (prev.additional[index]) {
+        URL.revokeObjectURL(prev.additional[index]);
+      }
+      return {
+        ...prev,
+        additional: prev.additional.filter((_, i) => i !== index),
+      };
+    });
   };
 
   // Submit Inspector Report (Inline form)
@@ -772,6 +790,15 @@ const AdminRegistrationDetailPage = () => {
                         {filePreviews.additional.map((url, idx) => (
                           <div key={idx} className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 relative group">
                             <img src={url} alt={`Ảnh bổ sung ${idx + 1}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveAdditionalFile(idx)}
+                              title="Xóa ảnh"
+                              aria-label={`Xóa ảnh bổ sung ${idx + 1}`}
+                              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow transition"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
                           </div>
                         ))}
                         <label className="w-20 h-20 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 text-slate-400 hover:text-teal-600 transition">
@@ -782,7 +809,10 @@ const AdminRegistrationDetailPage = () => {
                             accept="image/*"
                             multiple
                             className="hidden"
-                            onChange={(e) => handleAdditionalFiles(e.target.files)}
+                            onChange={(e) => {
+                              handleAdditionalFiles(e.target.files);
+                              e.target.value = '';
+                            }}
                           />
                         </label>
                       </div>
