@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Building2, MapPin, Edit3, X, Minus, Plus, Car, CheckCircle2,
   AlertCircle, Lock, CircleDollarSign, Eye, EyeOff, Sparkles, Save,
-  RefreshCw, Clock, Image as ImageIcon
+  RefreshCw, Clock, Image as ImageIcon, Copy, Check, QrCode, Landmark
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
@@ -21,6 +21,7 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
   const [pendingReservationsCount, setPendingReservationsCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [selectedImagePreview, setSelectedImagePreview] = useState(null);
+  const [copiedField, setCopiedField] = useState(null);
 
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({
@@ -172,6 +173,14 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
       if (intervalId) clearInterval(intervalId);
     };
   }, [user, refreshUser, fetchFacilityData]);
+
+  const handleCopyText = (field, text) => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedField(field);
+      setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 2000);
+    });
+  };
 
   const handleCheckPayment = async () => {
     try {
@@ -441,32 +450,153 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
               )}
             </div>
 
-            {currentFacility.verification_status === 'APPROVED' && currentFacility.payment_status === 'UNPAID' && (
-              <div className="mt-4 p-6 border-2 border-dashed border-neighbor-200 rounded-xl bg-neighbor-50 text-center space-y-4">
-                <h4 className="font-bold text-neighbor-900 text-base">{t('dashboard.payment.title')}</h4>
-                <p className="text-xs text-neighbor-800 max-w-lg mx-auto">
-                  {t('dashboard.payment.description')}
-                </p>
+            {currentFacility.verification_status === 'APPROVED' && currentFacility.payment_status === 'UNPAID' && (() => {
+              const paymentAmount = Number(currentFacility.system_fee || 0) / 100;
+              const transferContent = `PARKLINK F${currentFacility.id}`;
+              const bankAccount = '881666787988';
+              const qrUrl = `https://img.vietqr.io/image/MB-${bankAccount}-compact2.png?amount=${paymentAmount}&addInfo=${encodeURIComponent(transferContent)}&accountName=PARKLINK`;
 
-                <div className="flex justify-center my-3">
-                  <img
-                    src={`https://img.vietqr.io/image/MB-881666787988-compact2.png?amount=${currentFacility.system_fee / 100}&addInfo=${encodeURIComponent('PARKLINK F' + currentFacility.id)}&accountName=PARKLINK`}
-                    alt={t('dashboard.payment.qrAlt')}
-                    className="w-44 h-44 rounded-xl shadow-md border-2 border-white"
-                  />
-                </div>
+              return (
+                <div className="mt-5 rounded-2xl border border-neighbor-200 bg-gradient-to-br from-neighbor-50/90 via-white to-neighbor-50/50 p-5 sm:p-6 shadow-sm">
+                  {/* Header */}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-neighbor-100">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-neighbor-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <QrCode className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-gray-900 text-base">{t('dashboard.payment.title')}</h4>
+                        <p className="text-xs text-gray-600 mt-0.5 max-w-xl">
+                          {t('dashboard.payment.description')}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                      {t('dashboard.payment.statusPending')}
+                    </span>
+                  </div>
 
-                <div className="flex justify-center">
-                  <button
-                    disabled={isPaying}
-                    onClick={handleCheckPayment}
-                    className="px-6 py-2.5 bg-neighbor-600 hover:bg-neighbor-700 text-white font-bold text-xs rounded-xl shadow-md transition disabled:opacity-50"
-                  >
-                    {isPaying ? t('dashboard.payment.checking') : t('dashboard.payment.checkButton')}
-                  </button>
+                  {/* Body: 2 Columns */}
+                  <div className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    {/* Left: QR Card */}
+                    <div className="md:col-span-5 flex flex-col items-center">
+                      <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex flex-col items-center w-full max-w-[260px]">
+                        <img
+                          src={qrUrl}
+                          alt={t('dashboard.payment.qrAlt')}
+                          className="w-48 h-48 sm:w-52 sm:h-52 object-contain rounded-lg"
+                        />
+                        <p className="mt-2.5 text-[11px] font-semibold text-gray-500 text-center">
+                          {t('dashboard.payment.scanHint')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Right: Transfer Details & Action */}
+                    <div className="md:col-span-7 space-y-3.5">
+                      {/* Amount Highlight */}
+                      <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-neighbor-50 border border-neighbor-200">
+                        <span className="text-xs font-bold text-neighbor-900 uppercase tracking-wide">
+                          {t('dashboard.payment.amountLabel')}
+                        </span>
+                        <span className="text-xl font-extrabold text-neighbor-700">
+                          {paymentAmount.toLocaleString('vi-VN')} VNĐ
+                        </span>
+                      </div>
+
+                      {/* Bank Details */}
+                      <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100 text-xs">
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <span className="text-gray-500 flex items-center gap-1.5">
+                            <Landmark className="w-3.5 h-3.5 text-gray-400" />
+                            {t('dashboard.payment.bankLabel')}
+                          </span>
+                          <span className="font-bold text-gray-900">{t('dashboard.payment.bankName')}</span>
+                        </div>
+
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <span className="text-gray-500">{t('dashboard.payment.accountNameLabel')}</span>
+                          <span className="font-bold text-gray-900">PARKLINK</span>
+                        </div>
+
+                        <div className="flex items-center justify-between px-4 py-2.5 gap-2">
+                          <span className="text-gray-500">{t('dashboard.payment.accountNumberLabel')}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-gray-900 text-sm">{bankAccount}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText('account', bankAccount)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 transition"
+                            >
+                              {copiedField === 'account' ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-600" />
+                                  <span className="text-emerald-700">{t('dashboard.payment.copied')}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>{t('dashboard.payment.copy')}</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between px-4 py-2.5 gap-2">
+                          <span className="text-gray-500">{t('dashboard.payment.transferContentLabel')}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-neighbor-700 bg-neighbor-50 px-2 py-0.5 rounded border border-neighbor-200">
+                              {transferContent}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText('content', transferContent)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 transition"
+                            >
+                              {copiedField === 'content' ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-600" />
+                                  <span className="text-emerald-700">{t('dashboard.payment.copied')}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>{t('dashboard.payment.copy')}</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t('dashboard.payment.transferContentNote')}</span>
+                      </p>
+
+                      {/* Action Row */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                        <span className="text-[11px] text-gray-500 flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-neighbor-600" />
+                          {t('dashboard.payment.autoCheckHint')}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isPaying}
+                          onClick={handleCheckPayment}
+                          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-neighbor-600 hover:bg-neighbor-700 text-white font-bold text-xs rounded-xl shadow-md transition disabled:opacity-50"
+                        >
+                          <RefreshCw className={`w-3.5 h-3.5 ${isPaying ? 'animate-spin' : ''}`} />
+                          {isPaying ? t('dashboard.payment.checking') : t('dashboard.payment.checkButton')}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       </div>
