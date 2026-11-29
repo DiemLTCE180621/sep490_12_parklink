@@ -1,17 +1,8 @@
-/**
- * File Utility Validator dùng chung phía Frontend cho hệ thống ParkLink
- * Sử dụng chuẩn Unicode Property Escapes (\p{L}, \p{N}) của ES2018+
- */
-
-// Hàm làm sạch chuỗi: Xóa khoảng trắng 2 đầu và thu gọn nhiều khoảng trắng ở giữa thành 1 khoảng trắng
 export const cleanText = (str) => {
   if (!str) return '';
   return str.trim().replace(/\s+/g, ' ');
 };
 
-// Regex chuẩn Unicode chuyên nghiệp:
-// \p{L}: Đại diện cho mọi chữ cái của tất cả các ngôn ngữ trên thế giới (bao gồm toàn bộ bảng chữ cái Tiếng Việt có dấu)
-// \p{N}: Đại diện cho chữ số (0-9)
 export const NAME_REGEX = /^[\p{L}\s]+$/u;
 export const PHONE_REGEX = /^0\d{9}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

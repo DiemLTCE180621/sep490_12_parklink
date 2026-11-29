@@ -26,6 +26,14 @@ class ConfirmationRecordService {
     return error;
   }
 
+  isContractExpired(endDate) {
+    if (!endDate) return false;
+    const end = new Date(endDate);
+    if (isNaN(end.getTime())) return false;
+    end.setHours(23, 59, 59, 999);
+    return Date.now() > end.getTime();
+  }
+
   async checkAndCancelExpiredTerminationForRecord(record) {
     if (!record || record.status !== 'ACTIVE') return record;
 
@@ -454,53 +462,67 @@ class ConfirmationRecordService {
       }
     };
 
-    const updatedRecord = await confirmationRecordRepository.updateStatusAndAgree(
+    const approvalResult = await confirmationRecordRepository.approveContractAtomically({
       recordId,
-      'ACTIVE',
-      now,
+      reservationId: record.reservation_id,
+      facilityId,
+      isRenewalContract,
+      customerAgreedAt: now,
       updatedSnapshot
-    );
+    });
+
+    if (approvalResult.outcome === 'RESERVATION_NOT_APPROVED') {
+      throw this.createError('Yêu cầu đặt chỗ liên quan đã bị hủy hoặc không còn ở trạng thái hợp lệ để ký hợp đồng!', 400);
+    }
+
+    if (approvalResult.outcome === 'ALREADY_PROCESSED') {
+      throw this.createError('Biên bản xác nhận này đã được xử lý trước đó!', 400);
+    }
+
+    if (approvalResult.outcome === 'NO_SLOTS_LEFT') {
+      await reservationRepository.updateStatus(record.reservation_id, 'CANCELLED');
+      await confirmationRecordRepository.updateStatusAndSnapshot(recordId, 'CANCELLED', record.contract_snapshot);
+      throw this.createError(
+        'Bãi đỗ xe hiện đã hết chỗ trống! Hợp đồng và yêu cầu đặt chỗ này đã được hủy.',
+        400
+      );
+    }
+
+    const updatedRecord = approvalResult.record;
 
     try {
-      if (!isRenewalContract && facility && facility.available_slots > 0) {
-        const remainingSlots = Math.max(0, facility.available_slots - 1);
-        await facilityRepository.update(facilityId, {
-          available_slots: remainingSlots
-        });
+      if (!isRenewalContract && facility && approvalResult.remainingSlots === 0) {
+        const cancelledReservations = await reservationRepository.cancelRemainingReservationsWhenFull(
+          facilityId,
+          record.reservation_id
+        );
 
-        if (remainingSlots === 0) {
-          const cancelledReservations = await reservationRepository.cancelRemainingReservationsWhenFull(
-            facilityId,
-            record.reservation_id
-          );
+        if (cancelledReservations.length > 0) {
+          const io = getIO();
 
-          if (cancelledReservations.length > 0) {
-            const io = getIO();
+          for (const cancelledRes of cancelledReservations) {
+            const targetCustId = cancelledRes.customer_id || cancelledRes.customer?.id;
+            if (targetCustId) {
+              const notiTitle = `Tự động hủy yêu cầu đặt chỗ tại ${facility.name}`;
+              const notiContent = `Yêu cầu đặt chỗ của bạn tại ${facility.name} đã tự động hủy do chỗ trống cuối cùng vừa được chủ bãi và khách hàng khác hoàn tất ký hợp đồng.`;
 
-            for (const cancelledRes of cancelledReservations) {
-              const targetCustId = cancelledRes.customer_id || cancelledRes.customer?.id;
-              if (targetCustId) {
-                const notiTitle = `Tự động hủy yêu cầu đặt chỗ tại ${facility.name}`;
-                const notiContent = `Yêu cầu đặt chỗ của bạn tại ${facility.name} đã tự động hủy do chỗ trống cuối cùng vừa được chủ bãi và khách hàng khác hoàn tất ký hợp đồng.`;
+              await notificationRepository.createNotification({
+                user_id: Number(targetCustId),
+                title: notiTitle,
+                content: notiContent,
+                type: 'RESERVATION_AUTO_CANCELLED'
+              });
 
-                await notificationRepository.createNotification({
-                  user_id: Number(targetCustId),
+              if (io) {
+                io.to(`user_${targetCustId}`).emit('new_notification', {
+                  id: `noti_${Date.now()}_${targetCustId}`,
                   title: notiTitle,
                   content: notiContent,
-                  type: 'RESERVATION_AUTO_CANCELLED'
+                  type: 'RESERVATION_AUTO_CANCELLED',
+                  reservation_id: cancelledRes.id,
+                  facility_id: facilityId,
+                  created_at: new Date().toISOString()
                 });
-
-                if (io) {
-                  io.to(`user_${targetCustId}`).emit('new_notification', {
-                    id: `noti_${Date.now()}_${targetCustId}`,
-                    title: notiTitle,
-                    content: notiContent,
-                    type: 'RESERVATION_AUTO_CANCELLED',
-                    reservation_id: cancelledRes.id,
-                    facility_id: facilityId,
-                    created_at: new Date().toISOString()
-                  });
-                }
               }
             }
           }
@@ -537,13 +559,17 @@ class ConfirmationRecordService {
       }
     };
 
-    const updatedRecord = await confirmationRecordRepository.updateStatusAndSnapshot(
+    const rejectResult = await confirmationRecordRepository.rejectContractAtomically({
       recordId,
-      'CANCELLED',
+      reservationId: record.reservation_id,
       updatedSnapshot
-    );
+    });
 
-    await reservationRepository.updateStatus(record.reservation_id, 'CANCELLED');
+    if (rejectResult.outcome === 'ALREADY_PROCESSED') {
+      throw this.createError('Biên bản xác nhận này đã được xử lý trước đó!', 400);
+    }
+
+    const updatedRecord = rejectResult.record;
 
     const providerId = record.reservation?.facility?.provider_id || record.reservation?.facility?.provider?.id;
     const facilityName = record.reservation?.facility?.name || 'bãi đỗ xe';
@@ -816,6 +842,10 @@ class ConfirmationRecordService {
       throw this.createError(`Chỉ có thể yêu cầu gia hạn đối với hợp đồng đang có hiệu lực (Trạng thái hiện tại: ${statusLabel})!`, 400);
     }
 
+    if (this.isContractExpired(record.end_date)) {
+      throw this.createError('Hợp đồng đã hết hạn, không thể gửi yêu cầu gia hạn!', 400);
+    }
+
     const currentSnapshot = record.contract_snapshot || {};
     if (currentSnapshot.extension_request && currentSnapshot.extension_request.status === 'PENDING') {
       throw this.createError('Hợp đồng này đang có một yêu cầu gia hạn đang chờ chủ bãi phê duyệt! Vui lòng không gửi yêu cầu lặp lại.', 400);
@@ -1047,6 +1077,10 @@ class ConfirmationRecordService {
     const now = new Date();
     const isApproved = status.toUpperCase() === 'APPROVED';
 
+    if (isApproved && this.isContractExpired(record.end_date)) {
+      throw this.createError('Hợp đồng đã hết hạn, không thể chấp thuận gia hạn!', 400);
+    }
+
     let newContractRecord = null;
     const latestFacility = record.reservation?.facility?.id
       ? await facilityRepository.findById(record.reservation.facility.id)
@@ -1270,6 +1304,10 @@ class ConfirmationRecordService {
     if (record.status !== 'ACTIVE') {
       const statusLabel = record.status === 'TERMINATED' ? 'Đã chấm dứt' : record.status === 'PENDING_SIGNATURE' ? 'Chờ xác nhận' : record.status;
       throw this.createError(`Chỉ có thể yêu cầu chấm dứt đối với hợp đồng đang có hiệu lực (Trạng thái hiện tại: ${statusLabel})!`, 400);
+    }
+
+    if (this.isContractExpired(record.end_date)) {
+      throw this.createError('Hợp đồng đã hết hạn, không thể gửi yêu cầu chấm dứt hợp đồng!', 400);
     }
 
     const checkedRecord = await this.checkAndCancelExpiredTerminationForRecord(record);

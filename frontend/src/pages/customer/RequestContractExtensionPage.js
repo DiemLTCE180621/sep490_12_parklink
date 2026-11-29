@@ -16,7 +16,8 @@ import {
 import {
   getConfirmationRecordDetail,
   requestLeaseExtension,
-  cancelLeaseExtension
+  cancelLeaseExtension,
+  isContractExpired
 } from '../../services/confirmationRecordService';
 import Toast from '../../components/common/Toast';
 import ConfirmModal from '../../components/modals/ConfirmModal';
@@ -72,6 +73,13 @@ const RequestContractExtensionPage = () => {
       const data = res.data?.confirmation_record || res.confirmation_record;
       if (!data) {
         throw new Error(tRef.current('contractExtend.errors.notFound'));
+      }
+      if (isContractExpired(data.end_date)) {
+        throw new Error(
+          i18n.language?.startsWith('en')
+            ? 'This contract has expired and can no longer be extended.'
+            : 'Hợp đồng đã hết hạn, không thể gửi yêu cầu gia hạn!'
+        );
       }
       setContract(data);
 

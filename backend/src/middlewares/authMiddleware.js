@@ -3,12 +3,9 @@ const userRepository = require('../repositories/userRepository');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'parklink_secret_key_2026';
 
-/**
- * Middleware xác thực JWT Token từ header Authorization
- */
 const authenticateToken = (req, res, next) => {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Định dạng: "Bearer <token>"
+  const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
     return res.status(401).json({
@@ -34,7 +31,6 @@ const authenticateToken = (req, res, next) => {
         });
       }
 
-      // 1. Kiểm tra nếu tài khoản bị Admin Khóa (BLOCKED)
       if (user.status === 'BLOCKED' || user.status === 'REJECTED') {
         return res.status(403).json({
           status: 'fail',
@@ -43,7 +39,6 @@ const authenticateToken = (req, res, next) => {
         });
       }
 
-      // 2. Kiểm tra nếu mật khẩu đã bị Admin đặt lại sau khi token này được cấp phát
       if (decodedUser.pwdVersion && user.password_hash) {
         const currentPwdVersion = user.password_hash.slice(-10);
         if (decodedUser.pwdVersion !== currentPwdVersion) {
@@ -67,10 +62,6 @@ const authenticateToken = (req, res, next) => {
   });
 };
 
-/**
- * Middleware kiểm tra quyền truy cập (Role Authorization)
- * @param  {...string} roles - Danh sách vai trò được phép truy cập (VD: 'ADMIN', 'PROVIDER', 'CUSTOMER')
- */
 const authorizeRoles = (...roles) => {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {

@@ -11,11 +11,10 @@ const {
   validateUpdateProfile,
   validateGoogleLogin
 } = require('../validations/authValidation');
-const { authenticateToken, authorizeRoles } = require('../middlewares/authMiddleware');
+const { authenticateToken } = require('../middlewares/authMiddleware');
 
 router.get('/amenities', authController.getAmenities);
 
-// Lấy thông tin liên hệ hệ thống (Email, Hotline Admin)
 router.get('/contact-info', authController.getContactInfo);
 
 router.post('/register/customer', validateRegisterCustomer, authController.registerCustomer);

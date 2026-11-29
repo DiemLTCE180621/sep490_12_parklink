@@ -7,7 +7,8 @@ import {
   rejectConfirmationRecord,
   respondToLeaseExtension,
   confirmContractTermination,
-  cancelEarlyTermination
+  cancelEarlyTermination,
+  isContractExpired
 } from '../services/confirmationRecordService';
 import timelineSettingService from '../services/timelineSettingService';
 import { translateDurationText, translateVehicleTypeName, translateVehicleTypeToVi } from '../utils/translations';
@@ -126,6 +127,8 @@ const ContractDetailPage = () => {
 
   const isPendingSignature = contract?.status === 'PENDING_SIGNATURE';
   const isActive = contract?.status === 'ACTIVE';
+  const isExpired = isActive && isContractExpired(contract?.end_date);
+  const isEnglish = i18n.language?.startsWith('en');
 
   const rawVehicle = contract?.reservation?.vehicle_info || snapshot?.vehicle_info?.vehicle_info_raw || '';
   const cccdMatch = rawVehicle.match(/(?:CCCD|CMND|Số CMND|Số CCCD)[:\s]+([^|\]\-,\n]+)/i);
@@ -336,10 +339,17 @@ const ContractDetailPage = () => {
 
           <div className="flex items-center gap-2.5">
             {isActive ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                {t('contractDetail.topBar.statusActive')}
-              </span>
+              isExpired ? (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-gray-500" />
+                  {isEnglish ? 'Expired' : 'Đã hết hạn'}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  {t('contractDetail.topBar.statusActive')}
+                </span>
+              )
             ) : contract?.status === 'TERMINATED' ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
@@ -372,7 +382,7 @@ const ContractDetailPage = () => {
               </button>
             )}
 
-            {isCustomer && isActive && !isRenewed && (
+            {isCustomer && isActive && !isRenewed && !isExpired && (
               <>
                 {pendingExtension ? (
                   <button
@@ -416,7 +426,7 @@ const ContractDetailPage = () => {
               </>
             )}
 
-            {isProvider && isActive && !isRenewed && (
+            {isProvider && isActive && !isRenewed && !isExpired && (
               <>
                 {pendingTermination ? (
                   <button
@@ -490,7 +500,7 @@ const ContractDetailPage = () => {
               </div>
             )}
 
-            {isCustomer && pendingExtension && (
+            {isCustomer && pendingExtension && !isExpired && (
               <div className="print:hidden sm:max-w-[900px] mx-auto p-4 bg-amber-50 border border-amber-300 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
                 <div className="flex items-start gap-3">
                   <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center shrink-0 mt-0.5">
@@ -548,7 +558,7 @@ const ContractDetailPage = () => {
             )}
 
 
-            {isProvider && pendingExtension && (
+            {isProvider && pendingExtension && !isExpired && (
               <div className="print:hidden bg-white rounded-xl p-5 sm:p-6 border-2 border-amber-400 sm:max-w-[900px] mx-auto space-y-4 shadow-sm">
                 <div className="flex items-start justify-between gap-4 border-b border-amber-100 pb-3">
                   <div className="flex items-center gap-2.5">
@@ -686,7 +696,7 @@ const ContractDetailPage = () => {
             )}
 
 
-            {isCustomer && pendingTermination && (
+            {isCustomer && pendingTermination && !isExpired && (
               <div className="print:hidden sm:max-w-[900px] mx-auto p-5 bg-white border-2 border-rose-400 rounded-xl space-y-4 shadow-sm">
                 <div className="flex items-start justify-between gap-4 border-b border-rose-100 pb-3">
                   <div className="flex items-center gap-2.5">
@@ -794,7 +804,7 @@ const ContractDetailPage = () => {
             )}
 
 
-            {isProvider && pendingTermination && (
+            {isProvider && pendingTermination && !isExpired && (
               <div className="print:hidden bg-white rounded-xl p-5 sm:p-6 border-2 border-rose-400 sm:max-w-[900px] mx-auto space-y-4 shadow-sm">
                 <div className="flex items-start justify-between gap-4 border-b border-rose-100 pb-3">
                   <div className="flex items-center gap-2.5">

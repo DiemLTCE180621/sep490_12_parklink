@@ -109,9 +109,7 @@ const PLATFORM_FEE_DESC_BY_TEXT_EN = {
   'bãi đỗ xe quy mô lớn từ 8 chỗ trở lên': 'Large parking facility (8+ slots)',
 };
 
-/**
- * Dịch mô tả gói phí nền tảng từ DB theo ngôn ngữ hiện tại.
- */
+//premade platform fee translate
 export const translatePlatformFeeDescription = (description, language = 'vi') => {
   if (!description) return '';
   if (!language?.startsWith('en')) return description;
@@ -119,17 +117,13 @@ export const translatePlatformFeeDescription = (description, language = 'vi') =>
   return PLATFORM_FEE_DESC_BY_TEXT_EN[normalizeKey(description)] || description;
 };
 
-// ---------------------------------------------------------------------------
-// 2. CHÍNH SÁCH & ĐIỀU KHOẢN DỊCH VỤ (SYSTEM POLICIES / TERMS OF SERVICE)
-// ---------------------------------------------------------------------------
-
+//TOS
 const POLICY_TITLES_EN = {
   'chính sách & điều khoản dịch vụ dành cho khách hàng': 'Terms of Service and Customer Policies',
   'quy chế vận hành & chính sách dành cho chủ bãi đỗ xe (đối tác)': 'Operating Policies & Terms for Parking Providers',
 };
 
-// Ánh xạ từng đoạn văn bản chuẩn trong DB để nếu Admin sửa 1 mục riêng lẻ,
-// các mục còn lại vẫn dịch sang Tiếng Anh bình thường và chỉ fallback đoạn mới sửa.
+//mirror the translation in DB
 const POLICY_SECTIONS_EN = {
   [normalizeBlock(`1. PHẠM VI DỊCH VỤ VÀ NỀN TẢNG:
 - ParkLink là nền tảng số trung gian kết nối giữa khách hàng có nhu cầu gửi xe ô tô theo tháng với các chủ bãi đỗ xe tận dụng diện tích có sẵn tại khu vực thử nghiệm (quận Ninh Kiều, thành phố Cần Thơ).
@@ -196,9 +190,7 @@ const POLICY_SECTIONS_EN = {
 - Parking Providers commit not to charge any unreasonable hidden fees beyond the listed price and agreed confirmation record.`,
 };
 
-/**
- * Dịch tiêu đề và nội dung chính sách hệ thống (Terms of Service) lấy từ DB.
- */
+//TOS translate
 export const translateSystemPolicy = (policy, language = 'vi') => {
   if (!policy) return null;
   if (!language?.startsWith('en')) return policy;
@@ -224,13 +216,8 @@ export const translateSystemPolicy = (policy, language = 'vi') => {
   };
 };
 
-// ---------------------------------------------------------------------------
-// 3. THỜI HẠN, PHƯƠNG TIỆN & ĐIỀU KHOẢN HỢP ĐỒNG (TIMELINES & CONTRACTS)
-// ---------------------------------------------------------------------------
-
-/**
- * Chuyển đổi chuỗi thời lượng Tiếng Việt từ API cấu hình (vd: "5 phút", "15 ngày", "24 giờ") sang Tiếng Anh.
- */
+//timeline and contract
+//Vietnamese time string Vie to Eng
 export const translateDurationText = (durationText, language = 'vi') => {
   if (!durationText) return '';
   if (!language?.startsWith('en')) return durationText;
@@ -242,9 +229,7 @@ export const translateDurationText = (durationText, language = 'vi') => {
     .replace(/(\d+(?:[.,]\d+)?)\s*giây\b/gi, (_, n) => `${n} ${Number(n) === 1 ? 'second' : 'seconds'}`);
 };
 
-/**
- * Dịch chuỗi thông tin xe (vd: "Ô tô 4 - 5 chỗ (...) - Biển số: 65A-123.45") sang Tiếng Anh.
- */
+//car info translate
 export const translateVehicleInfoText = (rawVehicleInfo, language = 'vi') => {
   if (!rawVehicleInfo) return '';
   if (!language?.startsWith('en')) return rawVehicleInfo;
@@ -257,7 +242,7 @@ export const translateVehicleInfoText = (rawVehicleInfo, language = 'vi') => {
     }
   });
 
-  // Fallback rút gọn nếu tên dòng xe là "Ô tô" đơn lẻ
+  //translate oto to car
   result = result.replace(/^ô tô$/i, 'Car');
   result = result.replace(/Biển số\s*:/gi, 'License Plate:');
   return result;

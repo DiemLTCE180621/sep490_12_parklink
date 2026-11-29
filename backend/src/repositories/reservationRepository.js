@@ -166,6 +166,100 @@ class ReservationRepository {
     });
   }
 
+  async updateStatusIfMatches(id, expectedStatuses, newStatus) {
+    const parsedId = parseInt(id, 10);
+    const statusCondition = Array.isArray(expectedStatuses)
+      ? { in: expectedStatuses }
+      : expectedStatuses;
+
+    const result = await prisma.reservation_Request.updateMany({
+      where: {
+        id: parsedId,
+        status: statusCondition
+      },
+      data: { status: newStatus }
+    });
+
+    if (result.count === 0) {
+      return null;
+    }
+
+    return await this.findById(parsedId);
+  }
+
+  async cancelReservationWithContractAtomically(reservationId) {
+    const parsedId = parseInt(reservationId, 10);
+
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const resUpdate = await tx.reservation_Request.updateMany({
+          where: {
+            id: parsedId,
+            status: { in: ['PENDING', 'APPROVED'] }
+          },
+          data: { status: 'CANCELLED' }
+        });
+
+        if (resUpdate.count === 0) {
+          return { outcome: 'INVALID_STATUS' };
+        }
+
+        const existingContract = await tx.confirmation_Record.findUnique({
+          where: { reservation_id: parsedId },
+          select: { id: true, status: true }
+        });
+
+        if (existingContract) {
+          if (existingContract.status === 'ACTIVE') {
+            const activeErr = new Error('CONTRACT_ALREADY_ACTIVE');
+            activeErr.code = 'CONTRACT_ALREADY_ACTIVE';
+            throw activeErr;
+          }
+
+          if (existingContract.status === 'PENDING_SIGNATURE') {
+            const contractCancel = await tx.confirmation_Record.updateMany({
+              where: {
+                id: existingContract.id,
+                status: 'PENDING_SIGNATURE'
+              },
+              data: { status: 'CANCELLED' }
+            });
+
+            if (contractCancel.count === 0) {
+              const activeErr = new Error('CONTRACT_ALREADY_ACTIVE');
+              activeErr.code = 'CONTRACT_ALREADY_ACTIVE';
+              throw activeErr;
+            }
+          }
+        }
+
+        const updatedReservation = await tx.reservation_Request.findUnique({
+          where: { id: parsedId },
+          include: {
+            customer: {
+              select: USER_BASIC_SELECT
+            },
+            facility: {
+              include: {
+                provider: {
+                  select: USER_BASIC_SELECT
+                }
+              }
+            },
+            confirmation_record: true
+          }
+        });
+
+        return { outcome: 'CANCELLED', reservation: updatedReservation };
+      });
+    } catch (err) {
+      if (err.code === 'CONTRACT_ALREADY_ACTIVE') {
+        return { outcome: 'CONTRACT_ALREADY_ACTIVE' };
+      }
+      throw err;
+    }
+  }
+
   async cancelRemainingReservationsWhenFull(facilityId, excludeReservationId) {
     const parsedFacilityId = parseInt(facilityId, 10);
     const parsedExcludeId = parseInt(excludeReservationId, 10);
@@ -177,7 +271,7 @@ class ReservationRepository {
         status: { in: ['PENDING', 'APPROVED'] },
         OR: [
           { confirmation_record: null },
-          { confirmation_record: { status: 'PENDING_SIGNATURE' } }
+          { confirmation_record: { status: 'PENDING_SIGNATURE', parent_contract_id: null } }
         ]
       },
       include: {
@@ -198,13 +292,13 @@ class ReservationRepository {
       .map((r) => r.confirmation_record.id);
 
     await prisma.reservation_Request.updateMany({
-      where: { id: { in: affectedIds } },
+      where: { id: { in: affectedIds }, status: { in: ['PENDING', 'APPROVED'] } },
       data: { status: 'CANCELLED' }
     });
 
     if (pendingContractIds.length > 0) {
       await prisma.confirmation_Record.updateMany({
-        where: { id: { in: pendingContractIds } },
+        where: { id: { in: pendingContractIds }, status: 'PENDING_SIGNATURE' },
         data: { status: 'CANCELLED' }
       });
     }

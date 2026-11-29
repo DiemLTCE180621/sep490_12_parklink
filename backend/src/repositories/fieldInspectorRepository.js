@@ -1,14 +1,6 @@
 const prisma = require('../config/prisma');
 
-/**
- * Repository chịu trách nhiệm giao tiếp với Database thông qua Prisma Client 
- * cho riêng đối tượng Nhân viên khảo sát thực địa (Field Inspector)
- */
 class FieldInspectorRepository {
-  /**
-   * Tìm tài khoản theo Email
-   * @param {string} email 
-   */
   async findInspectorByEmail(email) {
     return await prisma.user.findUnique({
       where: { email },
@@ -16,10 +8,6 @@ class FieldInspectorRepository {
     });
   }
 
-  /**
-   * Tìm tài khoản Nhân viên khảo sát theo ID
-   * @param {number} id 
-   */
   async findInspectorById(id) {
     return await prisma.user.findUnique({
       where: { id },
@@ -38,10 +26,6 @@ class FieldInspectorRepository {
     });
   }
 
-  /**
-   * Tạo tài khoản Nhân viên khảo sát thực địa mới
-   * @param {object} userData 
-   */
   async createInspector(userData) {
     return await prisma.user.create({
       data: userData,
@@ -49,10 +33,6 @@ class FieldInspectorRepository {
     });
   }
 
-  /**
-   * Lấy danh sách tài khoản Nhân viên khảo sát thực địa kèm phân trang & tìm kiếm
-   * @param {object} params - { search, page, limit }
-   */
   async findInspectorsPaginated({ search, address, page = 1, limit = 10 }) {
     const where = {
       role: {
@@ -144,11 +124,6 @@ class FieldInspectorRepository {
     };
   }
 
-  /**
-   * Cập nhật thông tin tài khoản Nhân viên khảo sát thực địa theo ID
-   * @param {number} id 
-   * @param {object} data 
-   */
   async updateInspector(id, data) {
     return await prisma.user.update({
       where: { id },
@@ -168,10 +143,6 @@ class FieldInspectorRepository {
     });
   }
 
-  /**
-   * Lấy danh sách tất cả Nhân viên khảo sát đang hoạt động (ACTIVE)
-   * phục vụ cho việc chọn phân công nhiệm vụ khảo sát thực địa
-   */
   async findActiveInspectors() {
     return await prisma.user.findMany({
       where: {
