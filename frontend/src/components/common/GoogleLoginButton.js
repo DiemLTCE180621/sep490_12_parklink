@@ -15,7 +15,6 @@ const GoogleLoginButton = ({ onSuccess, onError, disabled = false, text = 'signi
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedPolicyType, setSelectedPolicyType] = useState('CUSTOMER');
 
-  //alway get lastest ref to avoid rerender 
   onSuccessRef.current = onSuccess;
   onErrorRef.current = onError;
   tRef.current = t;
