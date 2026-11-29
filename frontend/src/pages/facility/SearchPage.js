@@ -6,7 +6,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   Search, MapPin, Navigation, CarFront, Star, Info, List, X,
-  GitCompareArrows, CheckSquare, Square, Heart, ExternalLink
+  GitCompareArrows, CheckSquare, Square, Heart, ExternalLink, SlidersHorizontal
 } from 'lucide-react';
 import facilityService from '../../services/facilityService';
 import { addFavorite, removeFavorite, getFavorites } from '../../services/favoriteService';
@@ -73,140 +73,48 @@ const getFacilityRating = (facility) => {
   };
 };
 
-const MapUpdater = ({ center, zoom }) => {
+const MapViewport = ({ center, zoom, mobileTab }) => {
   const map = useMap();
+  const appliedView = useRef(null);
+
   useEffect(() => {
-    try {
-      if (center && Number.isFinite(Number(center[0])) && Number.isFinite(Number(center[1])) && map._mapPane) {
-        map.setView([Number(center[0]), Number(center[1])], zoom || map.getZoom(), { animate: false });
+    const container = map.getContainer();
+    const syncViewport = () => {
+      if (!container.clientWidth || !container.clientHeight) return;
+
+      map.invalidateSize({ animate: false });
+      if (appliedView.current?.center !== center || appliedView.current?.zoom !== zoom) {
+        map.setView(center, zoom, { animate: false });
+        appliedView.current = { center, zoom };
       }
-    } catch (err) {}
-  }, [center, zoom, map]);
+    };
+
+    syncViewport();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', syncViewport);
+      return () => window.removeEventListener('resize', syncViewport);
+    }
+    const observer = new ResizeObserver(syncViewport);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [center, zoom, mobileTab, map]);
+
   return null;
 };
 
-const MapInitialCenter = ({ center, zoom }) => {
-  const map = useMap();
-  const latestViewRef = useRef({ center, zoom });
 
-  useEffect(() => {
-    latestViewRef.current = { center, zoom };
-  }, [center, zoom]);
+const facilityPopupEvents = {
+  add: ({ target: popup }) => {
+    const content = popup.getElement()?.querySelector('.leaflet-popup-content');
+    if (!content || typeof ResizeObserver === 'undefined') return;
 
-  useEffect(() => {
-    let isMounted = true;
-    let userInteracted = false;
-    let timeoutId = null;
-
-    const markUserInteraction = () => {
-      userInteracted = true;
-    };
-
-    const setDefaultCenter = () => {
-      if (!isMounted || userInteracted) return;
-      try {
-        const container = map.getContainer();
-        if (!container || !map._mapPane) return;
-        const { center: currentCenter, zoom: currentZoom } = latestViewRef.current;
-        map.setView(currentCenter, currentZoom, { animate: false });
-        map.invalidateSize({ pan: false });
-      } catch (err) {}
-    };
-
-    map.on('dragstart zoomstart', markUserInteraction);
-    const frameId = window.requestAnimationFrame(() => {
-      if (!isMounted) return;
-      map.whenReady(() => {
-        if (!isMounted) return;
-        setDefaultCenter();
-        timeoutId = window.setTimeout(setDefaultCenter, 650);
-      });
+    // React and the responsive styles can change the size after Leaflet's initial measurement.
+    const observer = new ResizeObserver(() => {
+      if (content.clientWidth && content.clientHeight) popup.update();
     });
-
-    return () => {
-      isMounted = false;
-      window.cancelAnimationFrame(frameId);
-      if (timeoutId) window.clearTimeout(timeoutId);
-      try {
-        map.off('dragstart zoomstart', markUserInteraction);
-      } catch (err) {}
-    };
-  }, [map]);
-
-  return null;
-};
-
-const MapSizeInvalidator = () => {
-  const map = useMap();
-
-  useEffect(() => {
-    let isMounted = true;
-    const invalidate = () => {
-      if (!isMounted) return;
-      try {
-        if (map._mapPane && map.getContainer()) {
-          map.invalidateSize({ pan: false });
-        }
-      } catch (err) {}
-    };
-
-    const frameId = window.requestAnimationFrame(invalidate);
-    const firstTimeout = window.setTimeout(invalidate, 100);
-    const secondTimeout = window.setTimeout(invalidate, 500);
-    let observer = null;
-    try {
-      const container = map.getContainer();
-      if (container && typeof ResizeObserver !== 'undefined') {
-        observer = new ResizeObserver(invalidate);
-        observer.observe(container);
-      }
-    } catch (err) {}
-
-    return () => {
-      isMounted = false;
-      window.cancelAnimationFrame(frameId);
-      window.clearTimeout(firstTimeout);
-      window.clearTimeout(secondTimeout);
-      observer?.disconnect();
-    };
-  }, [map]);
-
-  return null;
-};
-
-const MapSearchChangeHandler = ({ hasSearched }) => {
-  const map = useMap();
-  useEffect(() => {
-    let isMounted = true;
-    let timer = null;
-    try {
-      const container = map.getContainer();
-      if (container) {
-        if (!hasSearched) {
-          container.style.filter = 'blur(3px)';
-          container.style.pointerEvents = 'none';
-        } else {
-          container.style.filter = 'none';
-          container.style.pointerEvents = 'auto';
-        }
-      }
-      if (hasSearched && map._mapPane) {
-        map.invalidateSize({ pan: false });
-        timer = window.setTimeout(() => {
-          if (!isMounted) return;
-          try {
-            if (map._mapPane) map.invalidateSize({ pan: false });
-          } catch (err) {}
-        }, 300);
-      }
-    } catch (err) {}
-
-    return () => {
-      isMounted = false;
-      if (timer) window.clearTimeout(timer);
-    };
-  }, [hasSearched, map]);
-  return null;
+    observer.observe(content);
+    popup.once('remove', () => observer.disconnect());
+  },
 };
 
 const SearchPage = () => {
@@ -255,9 +163,11 @@ const SearchPage = () => {
   const [mapCenter, setMapCenter] = useState(DEFAULT_MAP_CENTER);
   const [mapZoom, setMapZoom] = useState(DEFAULT_MAP_ZOOM);
   const [mobileTab, setMobileTab] = useState('list');
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [amenitiesList, setAmenitiesList] = useState([]);
   const [selectedAmenities, setSelectedAmenities] = useState([]);
+  const hasFilters = Boolean(vehicleType || selectedAmenities.length || minPrice !== '' || maxPrice !== '' || radius !== 3);
 
   const [compareIds, setCompareIds] = useState([]);         
   const [isCompareOpen, setIsCompareOpen] = useState(false); 
@@ -403,12 +313,14 @@ const SearchPage = () => {
       setError(t('search.toasts.negativePrice'));
       setToastMsg(t('search.toasts.negativePrice'));
       setToastType('error');
+      setLoading(false);
       return;
     }
     if (parsedMinPrice !== null && parsedMaxPrice !== null && parsedMinPrice > parsedMaxPrice) {
       setError(t('search.toasts.invalidPriceRange'));
       setToastMsg(t('search.toasts.invalidPriceRange'));
       setToastType('error');
+      setLoading(false);
       return;
     }
 
@@ -497,8 +409,9 @@ const SearchPage = () => {
   const handleSearch = async (e) => {
     e?.preventDefault();
     const trimmedKeyword = keyword?.trim() || '';
+    const searchOrigin = searchedLocation || userLocation;
 
-    if (!trimmedKeyword) {
+    if (!trimmedKeyword && !searchOrigin && !hasFilters && !hasSearched) {
       setToastMsg(t('search.toasts.emptyKeyword'));
       setToastType('error');
       return;
@@ -506,14 +419,15 @@ const SearchPage = () => {
 
     setHasSearched(true);
     setAppliedRadius(Number(radius));
+    setFiltersOpen(false);
 
-    if (searchedLocation && Array.isArray(searchedLocation) && searchedLocation.length === 2) {
-      await fetchFacilities(searchedLocation[0], searchedLocation[1], trimmedKeyword, false);
+    if (searchOrigin) {
+      await fetchFacilities(searchOrigin[0], searchOrigin[1], '', false);
       return;
     }
 
-    if (userLocation && Array.isArray(userLocation) && userLocation.length === 2) {
-      await fetchFacilities(userLocation[0], userLocation[1], trimmedKeyword, true);
+    if (!trimmedKeyword) {
+      await fetchFacilities(null, null, '', false);
       return;
     }
 
@@ -544,7 +458,7 @@ const SearchPage = () => {
 
     const location = await resolveSearchLocation(trimmedKeyword);
     if (location) {
-      await fetchFacilities(location[0], location[1], trimmedKeyword, false);
+      await fetchFacilities(location[0], location[1], '', false);
     } else {
       await fetchFacilities(null, null, trimmedKeyword, false);
     }
@@ -569,7 +483,10 @@ const SearchPage = () => {
 
   const handleAddressSelect = async (suggestion, label) => {
     setKeyword(label);
-    await resolveSearchLocation(label, suggestion);
+    setHasSearched(true);
+    setAppliedRadius(Number(radius));
+    const coords = await resolveSearchLocation(label, suggestion);
+    await fetchFacilities(coords?.[0], coords?.[1], coords ? '' : label, false);
   };
 
   const handleFacilitySelect = async (facility) => {
@@ -708,7 +625,15 @@ const SearchPage = () => {
   const clearKeyword = () => {
     setKeyword('');
     setSearchedLocation(null);
+    setUserLocation(null);
+    setLocationAccuracy(null);
     setIsFallbackLocation(false);
+  };
+
+  const focusFacilityOnMap = (facility) => {
+    setMapCenter([Number(facility.latitude), Number(facility.longitude)]);
+    setMapZoom(16);
+    setMobileTab('map');
   };
 
   const clearFilters = () => {
@@ -720,7 +645,7 @@ const SearchPage = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] overflow-hidden bg-gray-50">
+    <div className="flex h-[calc(100vh-4rem)] flex-col overflow-hidden bg-gray-50 supports-[height:100dvh]:h-[calc(100dvh-4rem)] sm:h-[calc(100vh-5rem)] sm:supports-[height:100dvh]:h-[calc(100dvh-5rem)]">
       
       <Toast message={toastMsg} type={toastType} onClose={() => setToastMsg('')} />
 
@@ -733,165 +658,210 @@ const SearchPage = () => {
         onRemove={handleRemoveFromCompare}
       />
       
-      <header className="relative bg-white border-b border-gray-200 shadow-sm z-[30] px-4 py-3 shrink-0">
-        <form onSubmit={handleSearch} className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-3">
-
-          <div className="relative flex-1 w-full">
+      <header className="relative z-30 shrink-0 border-b border-gray-200 bg-white px-3 py-2 shadow-sm sm:px-4 lg:py-3">
+        <form onSubmit={handleSearch} className="mx-auto grid max-w-7xl min-w-0 gap-2 lg:grid-cols-[minmax(12rem,1fr)_auto_auto] lg:items-center">
+          <div className="relative min-w-0 lg:col-start-1 lg:row-start-1">
             <VietmapAddressAutocomplete
               value={keyword}
               onChange={(value) => {
                 setKeyword(value);
                 setSearchedLocation(null);
                 setUserLocation(null);
+                setLocationAccuracy(null);
               }}
               onSelect={handleAddressSelect}
               onFacilitySelect={handleFacilitySelect}
               includeFacilities={true}
               placeholder={t('search.filters.keywordPlaceholder')}
-              inputClassName="py-2.5 bg-gray-100 border border-transparent rounded-xl text-sm focus:bg-white focus:border-neighbor-600 focus:ring-2 focus:ring-neighbor-200 transition"
+              inputClassName="min-h-11 py-2.5 bg-gray-100 border border-transparent rounded-xl text-base lg:text-sm focus:bg-white focus:border-neighbor-600 focus:ring-2 focus:ring-neighbor-200 transition"
             />
             {keyword && (
-              <button type="button" onClick={clearKeyword} className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
+              <button
+                type="button"
+                onClick={clearKeyword}
+                aria-label={t('search.filters.clearKeyword')}
+                className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-gray-500 hover:text-gray-800"
+              >
+                <X className="h-5 w-5" />
               </button>
             )}
           </div>
 
-          <div className="flex items-center w-full md:w-auto gap-3">
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min="0"
-                value={minPrice}
-                onChange={(e) => setMinPrice(e.target.value)}
-                placeholder={t('search.filters.minPricePlaceholder')}
-                aria-label={t('search.filters.minPriceAria')}
-                className="w-24 py-2.5 px-3 bg-gray-100 border border-transparent rounded-xl text-sm focus:bg-white focus:border-neighbor-600 focus:ring-2 focus:ring-neighbor-200 transition"
-              />
-              <input
-                type="number"
-                min="0"
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(e.target.value)}
-                placeholder={t('search.filters.maxPricePlaceholder')}
-                aria-label={t('search.filters.maxPriceAria')}
-                className="w-24 py-2.5 px-3 bg-gray-100 border border-transparent rounded-xl text-sm focus:bg-white focus:border-neighbor-600 focus:ring-2 focus:ring-neighbor-200 transition"
-              />
-            </div>
-
-            <select
-              value={vehicleType}
-              onChange={(e) => setVehicleType(e.target.value)}
-              className="py-2.5 px-3 bg-gray-100 border border-transparent rounded-xl text-sm font-medium focus:bg-white focus:border-neighbor-600 focus:ring-2 focus:ring-neighbor-200 transition"
-            >
-              <option value="">{t('search.filters.allVehicleTypes')}</option>
-              {displayVehicleTypes.map(vt => (
-                <option key={vt.id} value={vt.id}>{vt.label}</option>
-              ))}
-            </select>
-
-            <select
-              value={radius}
-              onChange={(e) => {
-                const newRadius = Number(e.target.value);
-                setRadius(newRadius);
-                if (hasSearched && (searchedLocation || userLocation)) {
-                  setAppliedRadius(newRadius);
-                  const loc = searchedLocation || userLocation;
-                  fetchFacilities(loc[0], loc[1], keyword, !searchedLocation, newRadius);
-                }
-              }}
-              className="py-2.5 px-3 bg-gray-100 border border-transparent rounded-xl text-sm font-medium focus:bg-white focus:border-neighbor-600 focus:ring-2 focus:ring-neighbor-200 transition"
-            >
-              <option value={1}>{t('search.filters.radiusOption', { km: 1 })}</option>
-              <option value={3}>{t('search.filters.radiusOption', { km: 3 })}</option>
-              <option value={5}>{t('search.filters.radiusOption', { km: 5 })}</option>
-              <option value={10}>{t('search.filters.radiusOption', { km: 10 })}</option>
-              <option value={20}>{t('search.filters.radiusOption', { km: 20 })}</option>
-            </select>
-          </div>
-
-          <div className="flex gap-2 w-full md:w-auto">
+          <div className="flex min-w-0 gap-2 lg:col-start-3 lg:row-start-1">
             <button
               type="button"
               onClick={handleLocateMe}
               title={t('search.filters.locateMeTitle')}
-              className="px-4 py-2.5 bg-neighbor-50 text-neighbor-700 hover:bg-neighbor-100 font-semibold rounded-xl border border-neighbor-200 flex items-center justify-center transition whitespace-nowrap"
+              aria-label={t('search.filters.locateMeTitle')}
+              className="flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-neighbor-200 bg-neighbor-50 px-2 text-sm font-semibold text-neighbor-700 hover:bg-neighbor-100 sm:px-3"
             >
-              <Navigation className="w-5 h-5" />
+              <Navigation className="h-4 w-4 shrink-0" />
+              <span className="lg:sr-only">{t('search.filters.nearMe')}</span>
             </button>
-
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              aria-controls="search-filters"
+              onClick={() => setFiltersOpen(open => !open)}
+              className={`flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-sm font-semibold sm:px-3 lg:hidden ${filtersOpen || hasFilters ? 'border-neighbor-300 bg-neighbor-50 text-neighbor-700' : 'border-gray-200 text-gray-700 hover:bg-gray-50'}`}
+            >
+              <SlidersHorizontal className="h-4 w-4 shrink-0" />
+              {t('search.filters.toggleFilters')}
+            </button>
             <button
               type="submit"
-              className="px-6 py-2.5 bg-neighbor-600 hover:bg-neighbor-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 whitespace-nowrap flex-1 md:flex-none"
+              className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-neighbor-600 px-2 text-sm font-bold text-white hover:bg-neighbor-700 sm:px-3 lg:flex-none lg:px-4"
             >
-              <Search className="w-5 h-5" /> {t('search.filters.searchButton')}
+              <Search className="h-4 w-4 shrink-0" />
+              {t('search.filters.searchButton')}
             </button>
+          </div>
+
+          <div
+            id="search-filters"
+            className={`${filtersOpen ? 'block' : 'hidden'} min-w-0 max-h-[42vh] overflow-y-auto overscroll-contain rounded-xl border border-gray-200 p-2 lg:contents`}
+          >
+            <div className="grid min-w-0 grid-cols-2 gap-2 lg:col-start-2 lg:row-start-1 lg:grid-cols-[6rem_6rem_minmax(0,9rem)_minmax(0,8rem)]">
+              <input
+                type="number"
+                min="0"
+                inputMode="numeric"
+                value={minPrice}
+                onChange={(e) => setMinPrice(e.target.value)}
+                placeholder={t('search.filters.minPricePlaceholder')}
+                aria-label={t('search.filters.minPriceAria')}
+                className="min-h-11 min-w-0 w-full rounded-xl border border-transparent bg-gray-100 px-3 text-base focus:border-neighbor-600 focus:bg-white lg:text-sm"
+              />
+              <input
+                type="number"
+                min="0"
+                inputMode="numeric"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                placeholder={t('search.filters.maxPricePlaceholder')}
+                aria-label={t('search.filters.maxPriceAria')}
+                className="min-h-11 min-w-0 w-full rounded-xl border border-transparent bg-gray-100 px-3 text-base focus:border-neighbor-600 focus:bg-white lg:text-sm"
+              />
+              <select
+                aria-label={t('search.filters.vehicleTypeLabel')}
+                value={vehicleType}
+                onChange={(e) => setVehicleType(e.target.value)}
+                className="min-h-11 min-w-0 w-full rounded-xl border border-transparent bg-gray-100 px-2 text-base font-medium focus:border-neighbor-600 focus:bg-white lg:text-sm"
+              >
+                <option value="">{t('search.filters.allVehicleTypes')}</option>
+                {displayVehicleTypes.map(vt => (
+                  <option key={vt.id} value={vt.id}>{vt.label}</option>
+                ))}
+              </select>
+              <select
+                aria-label={t('search.filters.radiusLabel')}
+                value={radius}
+                onChange={(e) => {
+                  const newRadius = Number(e.target.value);
+                  setRadius(newRadius);
+                  const origin = searchedLocation || userLocation;
+                  if (hasSearched && origin && !filtersOpen) {
+                    setAppliedRadius(newRadius);
+                    fetchFacilities(origin[0], origin[1], '', false, newRadius);
+                  }
+                }}
+                className="min-h-11 min-w-0 w-full rounded-xl border border-transparent bg-gray-100 px-2 text-base font-medium focus:border-neighbor-600 focus:bg-white lg:text-sm"
+              >
+                {[1, 3, 5, 10, 20].map(km => (
+                  <option key={km} value={km}>{t('search.filters.radiusOption', { km })}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className={`mt-2 flex flex-wrap items-center gap-2 lg:col-span-3 lg:row-start-2 lg:mt-0 ${hasSearched || hasFilters ? '' : 'lg:hidden'}`}>
+              {amenitiesList.length > 0 && (
+                <>
+                  <span className="w-full text-xs font-semibold text-gray-600 lg:w-auto">{t('search.filters.amenitiesLabel')}</span>
+                  {amenitiesList.map((amenity) => {
+                    const isSelected = selectedAmenities.includes(amenity.id);
+                    return (
+                      <button
+                        key={amenity.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => toggleAmenity(amenity.id)}
+                        className={`min-h-10 rounded-full border px-3 text-xs font-semibold transition lg:min-h-8 ${isSelected
+                          ? 'border-neighbor-300 bg-neighbor-100 text-neighbor-800'
+                          : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
+                      >
+                        {translateAmenityName(amenity.name, i18n.language)}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+              <div className="flex w-full items-center justify-between gap-2 lg:ml-auto lg:w-auto">
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  disabled={!hasFilters}
+                  className="min-h-11 rounded-lg px-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50 lg:min-h-8"
+                >
+                  {t('search.filters.clearFilters')}
+                </button>
+                <button type="submit" className="min-h-11 rounded-lg bg-neighbor-600 px-3 text-xs font-bold text-white hover:bg-neighbor-700 lg:min-h-8">
+                  {t('search.filters.applyFilters')}
+                </button>
+              </div>
+            </div>
           </div>
         </form>
 
-        <div className="max-w-7xl mx-auto mt-2 flex flex-wrap items-center gap-3 text-xs">
-          {locationAccuracy !== null && (
-            <span className="text-gray-500">
-              {t('search.filters.gpsAccuracy', { meters: Math.round(locationAccuracy) })}
-            </span>
-          )}
-        </div>
-
-        {hasSearched && amenitiesList.length > 0 && (
-          <div className="max-w-7xl mx-auto mt-3 flex flex-wrap gap-2 items-center">
-            <button
-              type="button"
-              onClick={clearFilters}
-              disabled={!(vehicleType || selectedAmenities.length > 0 || minPrice !== '' || maxPrice !== '' || radius !== 3)}
-              className="px-3 py-1.5 text-xs font-semibold rounded-full border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-all disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-amber-50"
-            >
-              {t('search.filters.clearFilters')}
-            </button>
-            <span className="text-xs font-bold text-gray-500 uppercase mr-2">{t('search.filters.amenitiesLabel')}</span>
-            {amenitiesList.map((amenity) => {
-              const isSelected = selectedAmenities.includes(amenity.id);
-              return (
-                <button
-                  key={amenity.id}
-                  type="button"
-                  onClick={() => toggleAmenity(amenity.id)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition-all ${isSelected
-                    ? 'bg-neighbor-100 border-neighbor-300 text-neighbor-800 shadow-sm'
-                    : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
-                    }`}
-                >
-                  {translateAmenityName(amenity.name, i18n.language)}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={handleSearch}
-              className="ml-auto px-4 py-1.5 text-xs font-bold rounded-full bg-neighbor-600 hover:bg-neighbor-700 text-white shadow-sm transition flex items-center gap-1.5"
-            >
-              <Search className="w-3.5 h-3.5" /> {t('search.filters.applyAmenities')}
-            </button>
-          </div>
+        {locationAccuracy !== null && (
+          <p className="mx-auto mt-1 max-w-7xl text-xs text-gray-500">
+            {t('search.filters.gpsAccuracy', { meters: Math.round(locationAccuracy) })}
+          </p>
         )}
+
+        <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1 lg:hidden" role="group" aria-label={t('search.results.viewMode')}>
+          <button
+            type="button"
+            aria-pressed={mobileTab === 'list'}
+            onClick={() => {
+              setMobileTab('list');
+              setFiltersOpen(false);
+            }}
+            className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold ${mobileTab === 'list' ? 'bg-white text-neighbor-700 shadow-sm' : 'text-gray-600'}`}
+          >
+            <List className="h-4 w-4" />
+            {t('search.results.listTab')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={mobileTab === 'map'}
+            onClick={() => {
+              setMobileTab('map');
+              setFiltersOpen(false);
+            }}
+            className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold ${mobileTab === 'map' ? 'bg-white text-neighbor-700 shadow-sm' : 'text-gray-600'}`}
+          >
+            <MapPin className="h-4 w-4" />
+            {t('search.results.mapTab')}
+          </button>
+        </div>
       </header>
 
-      <main className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden relative">
-        <div className={`w-full md:w-[450px] lg:w-[500px] ${mobileTab === 'list' ? 'flex' : 'hidden'} md:flex h-full min-h-0 bg-gray-50 border-r border-gray-200 flex-col z-20`}>
-          <div className="p-4 bg-white border-b border-gray-200 flex justify-between items-center shrink-0">
-            <h2 className="text-lg font-bold text-gray-900">
+      <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+        <div className={`h-full min-h-0 min-w-0 w-full flex-col bg-gray-50 lg:flex lg:w-[min(44%,500px)] lg:border-r lg:border-gray-200 ${mobileTab === 'list' ? 'flex' : 'hidden'}`}>
+          <div className="flex shrink-0 items-center justify-between border-b border-gray-200 bg-white px-3 py-2 sm:px-4 lg:py-3">
+            <h2 className="text-sm font-bold text-gray-900 lg:text-lg">
               {hasSearched ? (
                 <>{t('search.results.foundCountPrefix')} <span className="text-neighbor-600">{facilities.length}</span> {t('search.results.foundCountSuffix')}</>
               ) : (
                 <>{t('search.results.titleDefault')}</>
               )}
             </h2>
-            <div className="flex items-center gap-2 text-sm text-gray-500">
+            <div className="hidden items-center gap-2 text-sm text-gray-500 lg:flex">
               <List className="w-4 h-4" /> {t('search.results.listView')}
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
             {!hasSearched ? (
               <div className="text-center py-16 text-gray-500 flex flex-col items-center">
                 <Search className="w-10 h-10 mb-3 text-gray-300" />
@@ -916,28 +886,24 @@ const SearchPage = () => {
                 const isOutOfSlots = fac.available_slots !== undefined && fac.available_slots !== null
                   ? Number(fac.available_slots) <= 0
                   : false;
+                const hasCoordinates = fac.latitude != null && fac.longitude != null &&
+                  Number.isFinite(Number(fac.latitude)) && Number.isFinite(Number(fac.longitude));
                 return (
                   <div
                     key={fac.id}
-                    className={`bg-white rounded-2xl p-4 shadow-sm border transition cursor-pointer ${isSelected
+                    className={`min-w-0 rounded-2xl border bg-white p-3 shadow-sm transition sm:p-4 lg:cursor-pointer ${isSelected
                       ? 'border-neighbor-400 shadow-neighbor-100 ring-2 ring-neighbor-300/50'
                       : 'border-gray-200 hover:shadow-md hover:border-neighbor-300'
                       }`}
                     onClick={() => {
-                      if (fac.latitude && fac.longitude) {
-                        setMapCenter([fac.latitude, fac.longitude]);
-                        setMapZoom(16);
-                        if (window.innerWidth < 768) {
-                          setMobileTab('map');
-                        }
-                      }
+                      if (hasCoordinates && window.matchMedia('(min-width: 1024px)').matches) focusFacilityOnMap(fac);
                     }}
                   >
-                    <div className="flex gap-4">
+                    <div className="flex gap-3 sm:gap-4">
                       
-                      <div className="relative w-24 h-24 rounded-xl bg-gray-100 overflow-hidden shrink-0 border border-gray-100">
+                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-gray-100 sm:h-24 sm:w-24">
                         {fac.images && fac.images.length > 0 ? (
-                          <img src={fac.images[0].image_url} alt={fac.name} className="w-full h-full object-cover" />
+                          <img src={fac.images[0].image_url} alt={fac.name} loading="lazy" className="h-full w-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-gray-400">
                             <CarFront className="w-8 h-8" />
@@ -951,13 +917,14 @@ const SearchPage = () => {
                       </div>
 
                       
-                      <div className="flex-1 flex flex-col justify-between relative">
+                      <div className="relative flex min-w-0 flex-1 flex-col justify-between">
                         <button
                           type="button"
                           id={`compare-checkbox-${fac.id}`}
                           onClick={(e) => handleToggleCompare(e, fac.id)}
                           title={isSelected ? t('search.results.compareRemoveTitle') : t('search.results.compareAddTitle')}
-                          className={`absolute -top-1 -right-1 z-10 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl border transition ${isSelected
+                          aria-pressed={isSelected}
+                          className={`order-last mt-2 flex min-h-10 items-center gap-1.5 self-start rounded-xl border px-2.5 text-xs font-semibold transition lg:absolute lg:-right-1 lg:-top-1 lg:mt-0 lg:min-h-8 ${isSelected
                             ? 'bg-neighbor-100 border-neighbor-300 text-neighbor-700'
                             : 'bg-white border-gray-200 text-gray-500 hover:border-neighbor-300 hover:text-neighbor-600'
                             }`}
@@ -968,12 +935,12 @@ const SearchPage = () => {
                           }
                           {t('search.results.compareLabel')}
                         </button>
-                        <div className="pr-20">
+                        <div className="min-w-0 lg:pr-24">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className="font-bold text-gray-900 line-clamp-1">{fac.name}</h3>
+                            <h3 className="line-clamp-2 break-words text-sm font-bold text-gray-900 sm:text-base">{fac.name}</h3>
                           </div>
-                          <p className="text-xs text-gray-500 mt-1 line-clamp-2 flex gap-1">
-                            <MapPin className="w-3.5 h-3.5 shrink-0" /> {fac.address}
+                          <p className="mt-1 flex gap-1 text-xs text-gray-500">
+                            <MapPin className="h-3.5 w-3.5 shrink-0" /> <span className="line-clamp-2 break-words">{fac.address}</span>
                           </p>
                         </div>
 
@@ -1002,24 +969,35 @@ const SearchPage = () => {
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between gap-2">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
                       <div>
                         <div className="text-xs text-gray-500 uppercase font-semibold">{t('search.results.priceHeader')}</div>
-                        <div className="text-lg font-bold text-neighbor-600">
+                        <div className="text-base font-bold text-neighbor-600 lg:text-lg">
                           {fac.price_per_month ? fac.price_per_month.toLocaleString(i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN') : '0'} {t('search.results.currencySuffix')} <span className="text-xs text-gray-400 font-normal">{t('search.results.perMonthSuffix')}</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 lg:w-auto">
                         <button
                           type="button"
                           onClick={(e) => handleToggleFavorite(e, fac.id)}
                           aria-label={favoriteIds.includes(Number(fac.id)) ? t('search.results.removeFavoriteLabel') : t('search.results.addFavoriteLabel')}
                           title={favoriteIds.includes(Number(fac.id)) ? t('search.results.removeFavoriteLabel') : t('search.results.addFavoriteLabel')}
-                          className="p-2 rounded-xl border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 transition-colors"
+                          aria-pressed={favoriteIds.includes(Number(fac.id))}
+                          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-gray-200 bg-white transition-colors hover:border-rose-200 hover:bg-rose-50 lg:h-9 lg:w-9"
                         >
                           <Heart className={`w-4 h-4 ${favoriteIds.includes(Number(fac.id)) ? 'text-rose-500 fill-rose-500' : 'text-gray-400'}`} />
                         </button>
+                        {hasCoordinates && (
+                          <button
+                            type="button"
+                            onClick={() => focusFacilityOnMap(fac)}
+                            aria-label={t('search.results.showFacilityOnMap', { name: fac.name })}
+                            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-gray-200 text-neighbor-700 hover:bg-neighbor-50 lg:hidden"
+                          >
+                            <MapPin className="h-4 w-4" />
+                          </button>
+                        )}
                         
                         <button
                           type="button"
@@ -1028,14 +1006,15 @@ const SearchPage = () => {
                             handleGetDirections(fac);
                           }}
                           title={t('search.results.directionsTitle')}
-                          className="px-3 py-2 bg-neighbor-50 hover:bg-neighbor-100 text-neighbor-700 text-xs font-bold rounded-xl transition flex items-center gap-1 border border-neighbor-200 shadow-sm"
+                          className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl border border-neighbor-200 bg-neighbor-50 px-2 text-center text-xs font-bold text-neighbor-700 transition hover:bg-neighbor-100 lg:min-h-9 lg:flex-none lg:px-3"
                         >
                           <Navigation className="w-3.5 h-3.5" /> {t('search.results.directions')}
                         </button>
                         
                         <button
+                          type="button"
                           onClick={(e) => { e.stopPropagation(); handleNavigateToDetail(fac.id); }}
-                          className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold rounded-xl transition"
+                          className="min-h-11 flex-1 rounded-xl bg-gray-900 px-2 text-xs font-bold text-white transition hover:bg-gray-800 lg:min-h-9 lg:flex-none lg:px-4"
                         >
                           {t('search.results.details')}
                         </button>
@@ -1048,8 +1027,8 @@ const SearchPage = () => {
           </div>
         </div>
 
-        <div className={`flex-1 ${mobileTab === 'map' ? 'block' : 'hidden'} md:block h-full min-h-0 relative z-0`}>
-          <div className={`w-full h-full transition-[filter] duration-300 ${!hasSearched ? 'filter blur-[3px] pointer-events-none' : 'filter-none pointer-events-auto'}`}>
+        <div className={`relative z-0 h-full min-h-0 min-w-0 flex-1 lg:block ${mobileTab === 'map' ? 'block' : 'hidden'}`}>
+          <div className="h-full w-full">
             <MapContainer
               center={mapCenter}
               zoom={mapZoom}
@@ -1062,10 +1041,7 @@ const SearchPage = () => {
               zoomControl={false}
             >
               <ZoomControl position="bottomright" />
-              <MapInitialCenter center={mapCenter} zoom={mapZoom} />
-              <MapUpdater center={mapCenter} zoom={mapZoom} />
-              <MapSizeInvalidator />
-              <MapSearchChangeHandler hasSearched={hasSearched} />
+              <MapViewport center={mapCenter} zoom={mapZoom} mobileTab={mobileTab} />
               <TileLayer
                 attribution='&copy; Vietmap'
                 url={`https://maps.vietmap.vn/api/tm/{z}/{x}/{y}.png?apikey=${VIETMAP_TILE_KEY}`}
@@ -1077,14 +1053,12 @@ const SearchPage = () => {
                 eventHandlers={{
                   tileerror: () => {
                     setMapTileError(true);
-                    setToastMsg(t('search.map.loadErrorToast'));
-                    setToastType('error');
                   },
                   tileload: () => setMapTileError(false),
                 }}
               />
               {mapTileError && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[400] rounded-lg bg-white/95 border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 shadow-lg">
+                <div className="pointer-events-none absolute inset-x-3 top-3 z-[400] mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-lg border border-red-200 bg-white/95 px-3 py-2 text-xs font-semibold text-red-700 shadow-lg">
                   {t('search.map.loadErrorBanner')}
                 </div>
               )}
@@ -1157,7 +1131,7 @@ const SearchPage = () => {
               {facilities.map(fac => {
                 const latitude = Number(fac.latitude);
                 const longitude = Number(fac.longitude);
-                if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+                if (fac.latitude != null && fac.longitude != null && Number.isFinite(latitude) && Number.isFinite(longitude)) {
                   const isOutOfSlots = fac.available_slots !== undefined && fac.available_slots !== null
                     ? Number(fac.available_slots) <= 0
                     : false;
@@ -1170,103 +1144,105 @@ const SearchPage = () => {
 
                   return (
                     <Marker key={fac.id} position={[latitude, longitude]} icon={facilityCarIcon}>
-                      <Popup minWidth={290} maxWidth={320} className="parklink-facility-popup">
-                        <div className="w-[270px] overflow-hidden rounded-xl bg-white text-gray-800">
-                          <div className="relative h-28 -mx-0 -mt-0 overflow-hidden bg-gray-100">
-                            {primaryImage ? (
-                              <img
-                                src={primaryImage.image_url}
-                                alt={fac.name}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                <CarFront className="w-8 h-8" />
-                              </div>
-                            )}
-                            <div className="absolute inset-0 bg-gradient-to-t from-gray-950/75 via-transparent to-transparent" />
-                            <div className="absolute left-2.5 bottom-2 flex items-center gap-1.5">
-                              <span className="px-2 py-1 rounded-md bg-neighbor-600 text-white text-[10px] font-bold">
-                                {t('search.map.verifiedBadge')}
-                              </span>
-                              {isOutOfSlots && (
-                                <span className="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-bold shadow-sm">
-                                  {t('search.results.outOfSlots')}
-                                </span>
+                      <Popup minWidth={0} maxWidth={270} autoPanPadding={[12, 12]} eventHandlers={facilityPopupEvents} className="parklink-facility-popup">
+                        <div className="flex max-h-[42vh] w-[min(270px,calc(100vw-4.5rem))] flex-col overflow-hidden rounded-xl bg-white text-gray-800 supports-[height:100dvh]:max-h-[42dvh] lg:max-h-none lg:supports-[height:100dvh]:max-h-none">
+                          <div className="min-h-0 overflow-y-auto overscroll-contain">
+                            <div className="relative h-14 overflow-hidden bg-gray-100 lg:h-28">
+                              {primaryImage ? (
+                                <img
+                                  src={primaryImage.image_url}
+                                  alt={fac.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                  <CarFront className="w-8 h-8" />
+                                </div>
                               )}
+                              <div className="absolute inset-0 bg-gradient-to-t from-gray-950/75 via-transparent to-transparent" />
+                              <div className="absolute left-2.5 bottom-2 flex items-center gap-1.5">
+                                <span className="px-2 py-1 rounded-md bg-neighbor-600 text-white text-[10px] font-bold">
+                                  {t('search.map.verifiedBadge')}
+                                </span>
+                                {isOutOfSlots && (
+                                  <span className="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-bold shadow-sm">
+                                    {t('search.results.outOfSlots')}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="p-3">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                    #{String(fac.id).padStart(4, '0')}
+                                  </div>
+                                  <h4 className="mt-0.5 text-sm font-bold leading-tight text-gray-900 line-clamp-2">
+                                    {fac.name}
+                                  </h4>
+                                </div>
+                                {facilityRating !== null && facilityRating !== undefined ? (
+                                  <span className="shrink-0 inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-1 text-[11px] font-bold text-amber-700">
+                                    <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                                    {facilityRating}
+                                  </span>
+                                ) : null}
+                              </div>
+
+                              <div className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-gray-500">
+                                <MapPin className="mt-0.5 w-3.5 h-3.5 shrink-0 text-neighbor-600" />
+                                <span className="line-clamp-2">{fac.address || t('search.map.addressNotUpdated')}</span>
+                              </div>
+
+                              <div className="mt-3 grid grid-cols-2 gap-2">
+                                <div className="rounded-lg bg-neighbor-50 px-2 py-1.5">
+                                  <div className="text-[10px] text-neighbor-700">{t('search.map.monthlyPriceLabel')}</div>
+                                  <div className="mt-0.5 text-xs font-bold text-neighbor-800">
+                                    {Number(fac.price_per_month || 0).toLocaleString(i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN')} {t('search.results.currencySuffix')}
+                                  </div>
+                                </div>
+                                <div className={`rounded-lg px-2 py-1.5 ${isOutOfSlots ? 'bg-rose-50 border border-rose-100' : 'bg-gray-50'}`}>
+                                  <div className={`text-[10px] ${isOutOfSlots ? 'text-rose-600 font-semibold' : 'text-gray-500'}`}>{t('search.map.slotStatusLabel')}</div>
+                                  <div className={`mt-0.5 text-xs font-bold ${isOutOfSlots ? 'text-rose-700' : 'text-gray-800'}`}>
+                                    {isOutOfSlots ? t('search.results.slotsRemaining', { available: 0, total: fac.capacity || 0 }) : t('search.results.slotsRemaining', { available: fac.available_slots ?? fac.capacity, total: fac.capacity || 0 })}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {amenityNames.length > 0 && (
+                                <div className="mt-2 flex flex-wrap gap-1">
+                                  {amenityNames.map((amenity, index) => (
+                                    <span key={`${amenity}-${index}`} className="rounded bg-gray-100 px-1.5 py-1 text-[10px] text-gray-600">
+                                      {amenity}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
                             </div>
                           </div>
 
-                          <div className="p-3">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                  #{String(fac.id).padStart(4, '0')}
-                                </p>
-                                <h4 className="mt-0.5 text-sm font-bold leading-tight text-gray-900 line-clamp-2">
-                                  {fac.name}
-                                </h4>
-                              </div>
-                              {facilityRating !== null && facilityRating !== undefined ? (
-                                <span className="shrink-0 inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-1 text-[11px] font-bold text-amber-700">
-                                  <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                                  {facilityRating}
-                                </span>
-                              ) : null}
-                            </div>
-
-                            <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-gray-500">
-                              <MapPin className="mt-0.5 w-3.5 h-3.5 shrink-0 text-neighbor-600" />
-                              <span className="line-clamp-2">{fac.address || t('search.map.addressNotUpdated')}</span>
-                            </p>
-
-                            <div className="mt-3 grid grid-cols-2 gap-2">
-                              <div className="rounded-lg bg-neighbor-50 px-2 py-1.5">
-                                <p className="text-[10px] text-neighbor-700">{t('search.map.monthlyPriceLabel')}</p>
-                                <p className="mt-0.5 text-xs font-bold text-neighbor-800">
-                                  {Number(fac.price_per_month || 0).toLocaleString(i18n.language?.startsWith('en') ? 'en-US' : 'vi-VN')} {t('search.results.currencySuffix')}
-                                </p>
-                              </div>
-                              <div className={`rounded-lg px-2 py-1.5 ${isOutOfSlots ? 'bg-rose-50 border border-rose-100' : 'bg-gray-50'}`}>
-                                <p className={`text-[10px] ${isOutOfSlots ? 'text-rose-600 font-semibold' : 'text-gray-500'}`}>{t('search.map.slotStatusLabel')}</p>
-                                <p className={`mt-0.5 text-xs font-bold ${isOutOfSlots ? 'text-rose-700' : 'text-gray-800'}`}>
-                                  {isOutOfSlots ? t('search.results.slotsRemaining', { available: 0, total: fac.capacity || 0 }) : t('search.results.slotsRemaining', { available: fac.available_slots ?? fac.capacity, total: fac.capacity || 0 })}
-                                </p>
-                              </div>
-                            </div>
-
-                            {amenityNames.length > 0 && (
-                              <div className="mt-2 flex flex-wrap gap-1">
-                                {amenityNames.map((amenity, index) => (
-                                  <span key={`${amenity}-${index}`} className="rounded bg-gray-100 px-1.5 py-1 text-[10px] text-gray-600">
-                                    {amenity}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-
-                            
-                            <div className="mt-3 flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleNavigateToDetail(fac.id)}
-                                className="flex-1 rounded-lg bg-gray-900 py-2 text-xs font-bold text-white transition hover:bg-gray-800 text-center"
-                              >
-                                {t('search.results.details')}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleGetDirections(fac);
-                                }}
-                                className="flex-1 rounded-lg bg-neighbor-600 hover:bg-neighbor-700 text-white py-2 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98]"
-                                title={t('search.results.directionsTitle')}
-                              >
-                                <Navigation className="w-3.5 h-3.5" /> {t('search.results.directions')}
-                                <ExternalLink className="w-3 h-3 opacity-80" />
-                              </button>
-                            </div>
+                          <div className="flex shrink-0 items-center gap-2 border-t border-gray-100 bg-white px-3 py-2">
+                            <button
+                              type="button"
+                              onClick={() => handleNavigateToDetail(fac.id)}
+                              className="min-h-11 flex-1 rounded-lg bg-gray-900 text-center text-xs font-bold text-white transition hover:bg-gray-800 lg:min-h-8"
+                            >
+                              {t('search.results.details')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleGetDirections(fac);
+                              }}
+                              className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-neighbor-600 text-xs font-bold text-white transition hover:bg-neighbor-700 lg:min-h-8"
+                              title={t('search.results.directionsTitle')}
+                            >
+                              <Navigation className="w-3.5 h-3.5" /> {t('search.results.directions')}
+                              <ExternalLink className="w-3 h-3 opacity-80" />
+                            </button>
                           </div>
                         </div>
                       </Popup>
@@ -1278,76 +1254,29 @@ const SearchPage = () => {
             </MapContainer>
           </div>
 
-          {!hasSearched && (
-            <div
-              onWheel={(e) => e.stopPropagation()}
-              className="absolute inset-0 bg-gray-900/35 backdrop-blur-[2px] z-[1000] flex items-center justify-center p-4 pointer-events-auto cursor-default select-none transition-all duration-300"
-            >
-              <div className="bg-white/95 backdrop-blur-md px-6 py-4 rounded-2xl shadow-2xl border border-gray-200/90 flex items-center gap-3.5 max-w-sm text-left">
-                <div className="w-10 h-10 rounded-xl bg-neighbor-50 text-neighbor-600 flex items-center justify-center shrink-0 shadow-xs">
-                  <Search className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-gray-900">{t('search.map.startTitle')}</div>
-                  <div className="text-xs text-gray-500 mt-0.5">
-                    {t('search.map.startDesc')}
-                  </div>
-                </div>
-              </div>
-            </div>
+          {!mapTileError && hasSearched && (loading || error || facilities.length === 0) && (
+            <p role="status" className="pointer-events-none absolute inset-x-3 top-3 z-[400] mx-auto w-fit rounded-xl bg-white px-3 py-2 text-sm text-gray-700 shadow">
+              {loading ? t('search.results.searching') : error || t('search.results.noResultsTitle')}
+            </p>
           )}
-
-          
-          <div className={`absolute top-4 left-4 z-[400] pointer-events-none ${!hasSearched ? 'hidden' : ''}`}>
-            <div className="bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-gray-200 shadow-md flex items-center gap-2">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-neighbor-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-neighbor-600"></span>
-              </span>
-              <span className="text-xs font-bold text-gray-700">Live Map View</span>
-            </div>
-          </div>
         </div>
       </main>
 
-      {compareIds.length < 2 && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 md:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileTab((prev) => (prev === 'list' ? 'map' : 'list'))}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white text-xs font-semibold rounded-full shadow-lg border border-gray-700 active:scale-95 transition-transform cursor-pointer"
-          >
-            {mobileTab === 'list' ? (
-              <>
-                <MapPin className="w-4 h-4 text-neighbor-400" />
-                <span>{t('search.results.mapView') || 'Xem bản đồ'}</span>
-              </>
-            ) : (
-              <>
-                <List className="w-4 h-4 text-neighbor-400" />
-                <span>{t('search.results.listView') || 'Xem danh sách'}</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
-
-      
       {compareIds.length >= 2 && (
         <div
           id="floating-compare-bar"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[500] w-auto max-w-xl px-5 py-3 bg-gray-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-700/50 flex items-center gap-4 animate-slideUp"
+          className="z-30 flex w-full shrink-0 items-center gap-2 border-t border-gray-700 bg-gray-900/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:fixed lg:bottom-6 lg:left-1/2 lg:z-[500] lg:w-max lg:max-w-xl lg:-translate-x-1/2 lg:gap-4 lg:rounded-2xl lg:border lg:px-5 lg:py-3 lg:shadow-2xl"
         >
           
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-xl bg-neighbor-600/20 border border-neighbor-400/30 flex items-center justify-center shrink-0">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-neighbor-400/30 bg-neighbor-600/20 sm:flex">
               <GitCompareArrows className="w-3.5 h-3.5 text-neighbor-400" />
             </div>
             <div className="min-w-0">
               <p className="text-white font-bold text-xs">
                 {t('search.compareBar.selectedCount')} <span className="text-neighbor-400">{compareIds.length}</span>{t('search.compareBar.selectedCountSuffix')}
               </p>
-              <p className="text-gray-400 text-[10px] truncate">
+              <p className="hidden truncate text-xs text-gray-400 sm:block">
                 {facilities
                   .filter(f => compareIds.includes(f.id))
                   .map(f => f.name)
@@ -1358,19 +1287,22 @@ const SearchPage = () => {
 
           
           <button
+            type="button"
             id="compare-bar-clear-btn"
             onClick={() => setCompareIds([])}
             title={t('search.compareBar.clearAllTitle')}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 transition shrink-0"
+            aria-label={t('search.compareBar.clearAllTitle')}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-gray-400 transition hover:bg-gray-700 hover:text-white lg:h-8 lg:w-8"
           >
             <X className="w-4 h-4" />
           </button>
 
           
           <button
+            type="button"
             id="compare-bar-submit-btn"
             onClick={() => setIsCompareOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-neighbor-600 hover:bg-neighbor-400 text-gray-900 text-sm font-extrabold rounded-xl transition shrink-0 shadow-lg"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-neighbor-600 px-3 text-xs font-bold text-white transition hover:bg-neighbor-700 lg:min-h-9 lg:px-4 lg:text-sm"
           >
             <GitCompareArrows className="w-4 h-4" />
             {t('search.compareBar.compareButton', { count: compareIds.length })}

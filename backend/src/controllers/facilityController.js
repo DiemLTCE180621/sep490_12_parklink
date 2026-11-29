@@ -83,15 +83,12 @@ exports.getAllAmenities = async (req, res) => {
   }
 };
 
-/**
- * So sánh 2–4 bãi đỗ xe theo danh sách ID.
- * Query param: ids=1,2,3 (chuỗi ID cách nhau bằng dấu phẩy)
- */
+//compare facility
 exports.compareFacilities = async (req, res) => {
   try {
     const { ids } = req.query;
 
-    // Parse chuỗi '1,2,3' thành mảng số [1, 2, 3]
+    //parse string into array
     const parsedIds = ids ? ids.split(',') : [];
 
     const data = await facilityService.compareFacilities(parsedIds, {
@@ -104,7 +101,7 @@ exports.compareFacilities = async (req, res) => {
       data
     });
   } catch (error) {
-    // Lỗi validation nghiệp vụ trả về 400, lỗi server trả về 500
+    //validate error
     const statusCode = error.message.includes('Vui lòng chọn') || error.message.includes('Không tìm thấy') ? 400 : 500;
     res.status(statusCode).json({ status: 'error', message: error.message });
   }

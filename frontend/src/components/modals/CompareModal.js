@@ -69,7 +69,7 @@ const CompareModal = ({ selectedIds, isOpen, onClose, onRemove, comparisonLocati
 
   return (
     <div
-      className="fixed inset-0 z-[600] flex items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-[600] flex items-center justify-center p-2 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={t('compareModal.dialogLabel')}
@@ -79,13 +79,13 @@ const CompareModal = ({ selectedIds, isOpen, onClose, onRemove, comparisonLocati
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-6xl max-h-[90vh] flex flex-col bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-white shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-neighbor-50 border border-neighbor-100 flex items-center justify-center">
+      <div className="relative flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl supports-[height:100dvh]:max-h-[90dvh]">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 bg-white px-3 py-2 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neighbor-100 bg-neighbor-50 sm:flex">
               <CarFront className="w-4.5 h-4.5 text-neighbor-600" />
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2.5">
               <h2 className="text-gray-900 font-bold text-base sm:text-lg tracking-tight">
                 {t('compareModal.title')}
               </h2>
@@ -97,14 +97,14 @@ const CompareModal = ({ selectedIds, isOpen, onClose, onRemove, comparisonLocati
           <button
             id="compare-modal-close-btn"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors cursor-pointer"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-800 sm:h-8 sm:w-8"
             aria-label={t('compareModal.closeAria')}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-auto">
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain" tabIndex={0} aria-label={t('compareModal.dialogLabel')}>
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24 text-gray-500 gap-3">
               <Loader2 className="w-9 h-9 text-neighbor-600 animate-spin" />
@@ -127,9 +127,9 @@ const CompareModal = ({ selectedIds, isOpen, onClose, onRemove, comparisonLocati
               <p className="text-sm font-medium text-gray-500">{t('compareModal.minSelection')}</p>
             </div>
           ) : (
-            <table className="w-full border-collapse table-fixed">
+            <table className="w-full table-fixed border-collapse" style={{ minWidth: `${8 + comparisonData.length * 10}rem` }}>
               <colgroup>
-                <col className="w-48" />
+                <col className="w-32 sm:w-48" />
                 {comparisonData.map((f) => (
                   <col key={f.id} />
                 ))}
