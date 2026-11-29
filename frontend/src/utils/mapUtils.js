@@ -11,15 +11,7 @@ export const VIETNAM_SEA_MAP_OPTIONS = {
   maxBoundsViscosity: 1.0,
 };
 
-/**
- * Mở chỉ đường trực tiếp trên Google Maps (Universal URL tương thích cả Desktop & Mobile App).
- * Thay thế giải pháp vẽ lộ trình tự chế nội bộ để đem lại trải nghiệm dẫn đường GPS chuẩn xác, mượt mà nhất.
- * @param {Object} options
- * @param {Array<number>|string} [options.origin] - Tọa độ [lat, lng] hoặc chuỗi địa chỉ xuất phát (tùy chọn)
- * @param {Array<number>|string} options.destination - Tọa độ [lat, lng] hoặc chuỗi địa chỉ đích đến (bắt buộc)
- * @param {string} [options.travelMode='driving'] - Chế độ di chuyển: driving, walking, bicycling, transit
- * @returns {boolean} true nếu mở thành công
- */
+//Google Maps Direction.
 export const openGoogleMapsDirections = ({ origin, destination, travelMode = 'driving' }) => {
   if (!destination) return false;
 
@@ -42,7 +34,7 @@ export const openGoogleMapsDirections = ({ origin, destination, travelMode = 'dr
 
   const originStr = origin ? formatPoint(origin) : '';
 
-  // Google Maps Universal Directions URL
+  //Google Maps Universal Directions URL
   let url = `https://www.google.com/maps/dir/?api=1&destination=${destStr}&travelmode=${travelMode}`;
   if (originStr) {
     url += `&origin=${originStr}`;

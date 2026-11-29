@@ -3,6 +3,7 @@ const facilityRepository = require('../repositories/facilityRepository');
 const confirmationRecordRepository = require('../repositories/confirmationRecordRepository');
 const notificationRepository = require('../repositories/notificationRepository');
 const timelineSettingService = require('./timelineSettingService');
+const getAvailableSlots = require('../utils/facilityAvailability');
 const { getIO } = require('../config/socket');
 
 class ReservationService {
@@ -193,7 +194,8 @@ class ReservationService {
       throw this.createError('Bãi đỗ xe này hiện chưa sẵn sàng hoặc tạm ngừng tiếp nhận đăng ký thuê!', 400);
     }
 
-    if (facility.available_slots !== undefined && facility.available_slots !== null && Number(facility.available_slots) <= 0) {
+    const activeContractsCount = await facilityRepository.getActiveContractsCount(facility.id);
+    if (getAvailableSlots(facility, activeContractsCount) === 0) {
       throw this.createError('Bãi đỗ xe này hiện đã hết chỗ trống! Vui lòng chọn bãi đỗ xe khác.', 400);
     }
 
@@ -393,12 +395,11 @@ class ReservationService {
       throw this.createError(`Yêu cầu thuê này đã được xử lý trước đó (${reservation.status})!`, 400);
     }
 
-    if (
-      status === 'APPROVED' &&
-      reservation.facility.available_slots !== undefined &&
-      Number(reservation.facility.available_slots) <= 0
-    ) {
-      throw this.createError('Bãi đỗ xe hiện đã hết chỗ trống, không thể chấp nhận thêm yêu cầu thuê!', 400);
+    if (status === 'APPROVED') {
+      const activeContractsCount = await facilityRepository.getActiveContractsCount(reservation.facility.id);
+      if (getAvailableSlots(reservation.facility, activeContractsCount) === 0) {
+        throw this.createError('Bãi đỗ xe hiện đã hết chỗ trống, không thể chấp nhận thêm yêu cầu thuê!', 400);
+      }
     }
 
     const { calculated: timelines } = await timelineSettingService.getTimelineSettings();

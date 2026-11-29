@@ -1,5 +1,6 @@
 const facilityRepository = require('../repositories/facilityRepository');
 const vehicleTypeRepository = require('../repositories/vehicleTypeRepository');
+const getAvailableSlots = require('../utils/facilityAvailability');
 
 class FacilityService {
   /**
@@ -30,12 +31,11 @@ class FacilityService {
         : null;
 
       const activeContracts = activeContractsMap.get(facility.id) || 0;
-      const actualAvailableSlots = Math.max(0, facility.capacity - activeContracts);
 
       return {
         ...facility,
         active_contracts: activeContracts,
-        available_slots: actualAvailableSlots,
+        available_slots: getAvailableSlots(facility, activeContracts),
         avg_rating: avgRating,
         total_reviews: ratings.length,
       };
@@ -158,7 +158,7 @@ class FacilityService {
         price_per_month: parseFloat(facility.price_per_month),
         capacity: facility.capacity,
         active_contracts: activeContracts,
-        available_slots: Math.max(facility.capacity - activeContracts, 0),
+        available_slots: getAvailableSlots(facility, activeContracts),
         amenities,
         latitude: facility.latitude,
         longitude: facility.longitude,
@@ -187,7 +187,6 @@ class FacilityService {
     }
 
     const activeContractsCount = await facilityRepository.getActiveContractsCount(facilityId);
-    const availableSlots = Math.max(0, facility.capacity - activeContractsCount);
 
     let parsedRawTypes = [];
     if (Array.isArray(facility.vehicle_types)) {
@@ -231,7 +230,7 @@ class FacilityService {
       facility_vehicle_types: registeredFacilityVehicleTypes,
       vehicle_types: registeredFacilityVehicleTypes.map((fvt) => fvt.vehicle_type.type_code),
       active_contracts: activeContractsCount,
-      available_slots: availableSlots
+      available_slots: getAvailableSlots(facility, activeContractsCount)
     };
   }
 
@@ -249,13 +248,11 @@ class FacilityService {
     //count active contract
     const activeContractsCount = await facilityRepository.getActiveContractsCount(facilityId);
 
-    const availableSlots = Math.max(0, facility.capacity - activeContractsCount);
-
     return {
       facility_id: facilityId,
       capacity: facility.capacity,
       active_contracts: activeContractsCount,
-      available_slots: availableSlots
+      available_slots: getAvailableSlots(facility, activeContractsCount)
     };
   }
 }
