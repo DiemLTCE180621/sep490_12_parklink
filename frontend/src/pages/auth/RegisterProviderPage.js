@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
@@ -43,6 +43,13 @@ const RegisterProviderPage = () => {
   const [successResult, setSuccessResult] = useState(null);
   const [feeChangeNeedsConfirmation, setFeeChangeNeedsConfirmation] = useState(false);
   const [feeChangeConfirmed, setFeeChangeConfirmed] = useState(false);
+  const errorBoxRef = useRef(null);
+
+  useEffect(() => {
+    if (errorList.length > 0) {
+      errorBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [errorList]);
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -284,8 +291,8 @@ const RegisterProviderPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
-      <div className={`bg-white p-8 sm:p-12 rounded-2xl shadow-sm border border-gray-200 w-full transition-all duration-200 ${successResult ? 'max-w-2xl' : 'max-w-5xl'}`}>
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center py-6 sm:py-10 px-3 sm:px-6 lg:px-8">
+      <div className={`bg-white p-5 sm:p-8 lg:p-10 rounded-2xl shadow-sm border border-gray-200 w-full transition-all duration-200 ${successResult ? 'max-w-2xl' : 'max-w-5xl'}`}>
         <div className="text-center mb-6">
           <div className="w-12 h-12 rounded-xl bg-neighbor-50 text-neighbor-700 flex items-center justify-center mx-auto mb-3 border border-neighbor-100 shadow-xs">
             {successResult ? (
@@ -300,7 +307,10 @@ const RegisterProviderPage = () => {
         </div>
 
         {errorList.length > 0 && (
-          <div className="mb-6 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2.5">
+          <div
+            ref={errorBoxRef}
+            className="mb-6 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2.5"
+          >
             <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
             <div className="flex-1">
               {errorList.length === 1 ? (
@@ -499,8 +509,8 @@ const RegisterProviderPage = () => {
                 </div>
 
                 <div className="p-4 bg-neighbor-50/70 rounded-xl border border-neighbor-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm text-neighbor-900 font-bold uppercase tracking-wider">
                         {t('provider.feeBox.title')}
                       </p>
@@ -536,7 +546,7 @@ const RegisterProviderPage = () => {
                         setFeeChangeConfirmed(e.target.checked);
                         if (errorList.length > 0) setErrorList([]);
                       }}
-                      className="mt-0.5 h-4 w-4 cursor-pointer rounded border-gray-300 text-neighbor-600 focus:ring-neighbor-500"
+                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 text-neighbor-600 focus:ring-neighbor-500"
                     />
                     <label htmlFor="confirmUpdatedPlatformFee" className="cursor-pointer text-sm leading-relaxed text-amber-900">
                       {t('provider.feeBox.confirmUpdatedFee', {
@@ -565,13 +575,13 @@ const RegisterProviderPage = () => {
                             key={typeCode}
                             onClick={() => handleVehicleTypeToggle(typeCode)}
                             title={translateVehicleTypeName(type, i18n.language)}
-                            className={`px-4 py-2.5 rounded-lg border text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer ${isSelected
+                            className={`px-3.5 sm:px-4 py-2.5 rounded-lg border text-sm font-semibold text-left flex items-center gap-2 transition-colors cursor-pointer ${isSelected
                               ? 'bg-neighbor-600 text-white border-neighbor-600 shadow-xs'
                               : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
                               }`}
                           >
-                            <Car className="w-4 h-4" />
-                            <span>{translateVehicleTypeName(type, i18n.language)}</span>
+                            <Car className="w-4 h-4 shrink-0" />
+                            <span className="leading-snug">{translateVehicleTypeName(type, i18n.language)}</span>
                           </button>
                         );
                       })}
@@ -590,7 +600,7 @@ const RegisterProviderPage = () => {
               {loadingAmenities ? (
                 <p className="text-sm text-gray-400">{t('provider.fields.amenities.loading')}</p>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                   {dbAmenities.map((amenity) => {
                     const isChecked = formData.amenity_ids.includes(amenity.id);
                     return (
@@ -598,14 +608,14 @@ const RegisterProviderPage = () => {
                         type="button"
                         key={amenity.id}
                         onClick={() => handleAmenityToggle(amenity.id)}
-                        className={`p-3 rounded-lg border text-left flex items-center justify-between transition-colors cursor-pointer ${isChecked
+                        className={`w-full min-w-0 p-3 rounded-lg border text-left flex items-center transition-colors cursor-pointer ${isChecked
                           ? 'bg-neighbor-50 text-neighbor-900 border-neighbor-300 font-semibold shadow-xs'
                           : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                           }`}
                       >
-                        <span className="flex items-center gap-2 text-sm font-medium">
-                          {isChecked ? <CheckSquare className="w-4 h-4 text-neighbor-600 shrink-0" /> : <Square className="w-4 h-4 text-gray-400 shrink-0" />}
-                          <span className="truncate">{translateAmenityName(amenity.name, i18n.language)}</span>
+                        <span className="flex items-start sm:items-center gap-2.5 text-sm font-medium min-w-0 w-full">
+                          {isChecked ? <CheckSquare className="w-4 h-4 mt-0.5 sm:mt-0 text-neighbor-600 shrink-0" /> : <Square className="w-4 h-4 mt-0.5 sm:mt-0 text-gray-400 shrink-0" />}
+                          <span className="leading-snug break-words">{translateAmenityName(amenity.name, i18n.language)}</span>
                         </span>
                       </button>
                     );
@@ -631,7 +641,7 @@ const RegisterProviderPage = () => {
                   setAgreedPolicy(e.target.checked);
                   if (errorList.length > 0) setErrorList([]);
                 }}
-                className="w-4 h-4 mt-0.5 text-neighbor-600 rounded border-gray-300 focus:ring-neighbor-500 cursor-pointer"
+                className="w-4 h-4 mt-1 shrink-0 text-neighbor-600 rounded border-gray-300 focus:ring-neighbor-500 cursor-pointer"
               />
               <label htmlFor="agreePolicyProvider" className="text-sm text-gray-700 leading-relaxed cursor-pointer select-none">
                 {t('provider.policy.agree')}{' '}

@@ -135,7 +135,14 @@ const AdminUsersPanel = () => {
 
       setConfirmDialog({ isOpen: false, type: '', user: null });
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Thao tác thất bại!');
+      const msg = err.response?.data?.message || err.message || '';
+      if (msg.includes('đặt lại mật khẩu cho tài khoản đang chờ duyệt')) {
+        setError(t('admin:userDetail.messages.cannotResetPendingOrRejected'));
+      } else if (msg.includes('khóa hoặc mở khóa tài khoản đã kích hoạt')) {
+        setError(t('admin:userDetail.messages.cannotTogglePendingOrRejected'));
+      } else {
+        setError(msg || t('admin:userDetail.messages.actionFailed'));
+      }
     } finally {
       setActionLoading(false);
     }

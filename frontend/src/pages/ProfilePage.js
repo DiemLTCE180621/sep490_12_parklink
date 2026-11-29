@@ -25,6 +25,13 @@ const ProfilePage = () => {
   const [successMessage, setSuccessMessage] = useState('');
 
   const initializedUserIdRef = useRef(null);
+  const alertBoxRef = useRef(null);
+
+  useEffect(() => {
+    if (error || successMessage) {
+      alertBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [error, successMessage]);
 
   useEffect(() => {
     if (user && initializedUserIdRef.current !== user.id) {
@@ -271,19 +278,21 @@ const ProfilePage = () => {
                 <p className="text-gray-500 text-xs mt-0.5">{t('section.subtitle')}</p>
               </div>
 
-              {error && (
-                <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-red-700 text-xs">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
-                  <span>{error}</span>
-                </div>
-              )}
+              <div ref={alertBoxRef} className="space-y-3">
+                {error && (
+                  <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-red-700 text-xs">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                    <span>{error}</span>
+                  </div>
+                )}
 
-              {successMessage && (
-                <div className="p-3.5 bg-neighbor-50 border border-neighbor-200 rounded-xl flex items-start gap-2.5 text-neighbor-800 text-xs">
-                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-neighbor-600" />
-                  <span>{successMessage}</span>
-                </div>
-              )}
+                {successMessage && (
+                  <div className="p-3.5 bg-neighbor-50 border border-neighbor-200 rounded-xl flex items-start gap-2.5 text-neighbor-800 text-xs">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-neighbor-600" />
+                    <span>{successMessage}</span>
+                  </div>
+                )}
+              </div>
 
               {roleName === 'CUSTOMER' && (!hasPhone || !hasAddress) && (
                 <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-900 text-xs">

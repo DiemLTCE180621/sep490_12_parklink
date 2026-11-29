@@ -80,6 +80,8 @@ const LoginPage = () => {
         msg.includes('Tài khoản chưa có mật khẩu')
       ) {
         setError(t('errors.invalidCredentials'));
+      } else if (msg.includes('chờ khảo sát')) {
+        setError(t('errors.accountPending'));
       } else if (err?.status === 403 || msg.includes('bị khóa hoặc bị từ chối')) {
         setError(t('errors.accountBlocked'));
       } else {
@@ -99,7 +101,14 @@ const LoginPage = () => {
       const redirectTo = fromPath || (role === 'CUSTOMER' ? '/' : '/dashboard');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(err?.response?.data?.message || err?.message || t('errors.googleFailed'));
+      const msg = err?.response?.data?.message || err?.message || '';
+      if (msg.includes('chờ khảo sát')) {
+        setError(t('errors.accountPending'));
+      } else if (err?.status === 403 || msg.includes('bị khóa hoặc bị từ chối')) {
+        setError(t('errors.accountBlocked'));
+      } else {
+        setError(msg || t('errors.googleFailed'));
+      }
     } finally {
       setLoading(false);
     }

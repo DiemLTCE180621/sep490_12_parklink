@@ -107,6 +107,12 @@ class UserService {
       });
     }
 
+    if (user.status === 'PENDING' || user.status === 'REJECTED') {
+      throw Object.assign(new Error("Không thể đặt lại mật khẩu cho tài khoản đang chờ duyệt hoặc đã bị từ chối."), {
+        status: 400,
+      });
+    }
+
     const tempPassword = emailService.generateRandomPassword();
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(tempPassword, salt);
@@ -148,6 +154,12 @@ class UserService {
 
     if (user.role && user.role.name === 'ADMIN') {
       throw Object.assign(new Error("Không thể khóa tài khoản Quản trị viên."), {
+        status: 400,
+      });
+    }
+
+    if (user.status === 'PENDING' || user.status === 'REJECTED') {
+      throw Object.assign(new Error("Chỉ có thể khóa hoặc mở khóa tài khoản đã kích hoạt hoặc đang bị khóa."), {
         status: 400,
       });
     }

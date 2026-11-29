@@ -31,11 +31,11 @@ const authenticateToken = (req, res, next) => {
         });
       }
 
-      if (user.status === 'BLOCKED' || user.status === 'REJECTED') {
+      if (user.status === 'BLOCKED' || user.status === 'REJECTED' || user.status === 'PENDING' || user.status === 'INACTIVE') {
         return res.status(403).json({
           status: 'fail',
           code: 'ACCOUNT_BLOCKED',
-          message: 'Tài khoản của bạn đã bị khóa! Vui lòng liên hệ Quản trị viên.'
+          message: 'Tài khoản của bạn chưa được kích hoạt hoặc đã bị khóa! Vui lòng liên hệ Quản trị viên.'
         });
       }
 

@@ -33,6 +33,7 @@
   "errors": {
     "missingCredentials": "Vui lòng điền đầy đủ email và mật khẩu!",
     "invalidCredentials": "Email hoặc mật khẩu không chính xác!",
+    "accountPending": "Tài khoản Chủ bãi xe của bạn đang chờ khảo sát và phê duyệt từ Quản trị viên. Vui lòng đợi email kích hoạt chính thức!",
     "accountBlocked": "Tài khoản của bạn đã bị khóa hoặc bị từ chối!",
     "googleFailed": "Đăng nhập Google thất bại!"
   },
@@ -80,7 +81,9 @@
       "invalidPassword": "Mật khẩu mới phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ hoa, 1 chữ thường và 1 chữ số!",
       "mismatchPassword": "Mật khẩu xác nhận không khớp.",
       "sendFailed": "Gửi mã OTP thất bại! Vui lòng kiểm tra lại email.",
-      "verifyFailed": "Xác thực mã OTP thất bại!"
+      "verifyFailed": "Xác thực mã OTP thất bại!",
+      "accountPending": "Tài khoản Chủ bãi xe đang chờ khảo sát và phê duyệt từ Quản trị viên, chưa thể sử dụng chức năng quên mật khẩu!",
+      "accountNotFound": "Không tìm thấy tài khoản với email này trong hệ thống!"
     },
     "success": {
       "otpSent": "Mã OTP đã được gửi đến email của bạn!",

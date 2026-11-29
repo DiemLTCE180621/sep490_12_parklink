@@ -33,6 +33,7 @@
   "errors": {
     "missingCredentials": "Please enter both your email address and password!",
     "invalidCredentials": "Invalid email address or password.",
+    "accountPending": "Your Parking Provider account is awaiting on-site inspection and Admin approval. Please wait for the official activation email!",
     "accountBlocked": "Your account has been blocked or rejected!",
     "googleFailed": "Google sign-in failed!"
   },
@@ -80,7 +81,9 @@
       "invalidPassword": "New password must be at least 8 characters long, including uppercase, lowercase, and a number!",
       "mismatchPassword": "Confirm password does not match.",
       "sendFailed": "Failed to send OTP code! Please check your email address.",
-      "verifyFailed": "OTP verification failed!"
+      "verifyFailed": "OTP verification failed!",
+      "accountPending": "This Parking Provider account is awaiting on-site inspection and Admin approval and cannot use password reset yet!",
+      "accountNotFound": "No account was found with this email address!"
     },
     "success": {
       "otpSent": "OTP code has been sent to your email!",

@@ -39,6 +39,20 @@ const ForgotPasswordPage = () => {
   const hasNumber = /[0-9]/.test(newPassword);
   const isMatch = Boolean(confirmPassword && newPassword === confirmPassword);
 
+  const resolveForgotError = (err, fallbackKey) => {
+    const msg = err?.errors?.[0] || err?.message || '';
+    if (msg.includes('chờ khảo sát')) {
+      return t('forgotPasswordPage.errors.accountPending');
+    }
+    if (err?.status === 403 || msg.includes('bị khóa hoặc bị từ chối')) {
+      return t('errors.accountBlocked');
+    }
+    if (err?.status === 404 || msg.includes('Không tìm thấy tài khoản')) {
+      return t('forgotPasswordPage.errors.accountNotFound');
+    }
+    return msg || t(fallbackKey);
+  };
+
   const handleRequestOtp = async (e) => {
     e.preventDefault();
     setError('');
@@ -58,7 +72,7 @@ const ForgotPasswordPage = () => {
       }
       setStep(2);
     } catch (err) {
-      setError(err.errors?.[0] || err.message || t('forgotPasswordPage.errors.sendFailed'));
+      setError(resolveForgotError(err, 'forgotPasswordPage.errors.sendFailed'));
     } finally {
       setLoading(false);
     }
@@ -81,7 +95,7 @@ const ForgotPasswordPage = () => {
         setSimulatedOtp(res.data.data.simulatedOtp);
       }
     } catch (err) {
-      setError(err.errors?.[0] || err.message || t('forgotPasswordPage.errors.sendFailed'));
+      setError(resolveForgotError(err, 'forgotPasswordPage.errors.sendFailed'));
     } finally {
       setLoading(false);
     }
@@ -119,7 +133,7 @@ const ForgotPasswordPage = () => {
         navigate('/login', { replace: true });
       }, 1800);
     } catch (err) {
-      setError(err.errors?.[0] || err.message || t('forgotPasswordPage.errors.verifyFailed'));
+      setError(resolveForgotError(err, 'forgotPasswordPage.errors.verifyFailed'));
     } finally {
       setLoading(false);
     }
