@@ -239,6 +239,12 @@ class AuthService {
       throw error;
     }
 
+    if (user.status === 'PENDING') {
+      const error = new Error('Tài khoản Chủ bãi xe của bạn đang chờ khảo sát và phê duyệt từ Quản trị viên!');
+      error.status = 403;
+      throw error;
+    }
+
     if (user.status === 'BLOCKED' || user.status === 'INACTIVE' || user.status === 'REJECTED') {
       const error = new Error('Tài khoản của bạn đã bị khóa hoặc bị từ chối!');
       error.status = 403;
@@ -295,6 +301,12 @@ class AuthService {
     let user = await userRepository.findByEmail(email);
 
     if (user) {
+      if (user.status === 'PENDING') {
+        const error = new Error('Tài khoản Chủ bãi xe của bạn đang chờ khảo sát và phê duyệt từ Quản trị viên!');
+        error.status = 403;
+        throw error;
+      }
+
       if (user.status === 'BLOCKED' || user.status === 'INACTIVE' || user.status === 'REJECTED') {
         const error = new Error('Tài khoản của bạn đã bị khóa hoặc bị từ chối!');
         error.status = 403;
@@ -392,7 +404,13 @@ class AuthService {
       throw error;
     }
 
-    if (user.status === 'BLOCKED' || user.status === 'REJECTED') {
+    if (user.status === 'PENDING') {
+      const error = new Error('Tài khoản Chủ bãi xe đang chờ khảo sát và phê duyệt từ Quản trị viên, chưa thể sử dụng chức năng quên mật khẩu!');
+      error.status = 403;
+      throw error;
+    }
+
+    if (user.status === 'BLOCKED' || user.status === 'INACTIVE' || user.status === 'REJECTED') {
       const error = new Error('Tài khoản đã bị khóa hoặc bị từ chối!');
       error.status = 403;
       throw error;
@@ -430,6 +448,18 @@ class AuthService {
     if (!user || user.role?.name === 'ADMIN') {
       const error = new Error('Không tìm thấy tài khoản!');
       error.status = 404;
+      throw error;
+    }
+
+    if (user.status === 'PENDING') {
+      const error = new Error('Tài khoản Chủ bãi xe đang chờ khảo sát và phê duyệt từ Quản trị viên, chưa thể đặt lại mật khẩu!');
+      error.status = 403;
+      throw error;
+    }
+
+    if (user.status === 'BLOCKED' || user.status === 'INACTIVE' || user.status === 'REJECTED') {
+      const error = new Error('Tài khoản của bạn đã bị khóa hoặc bị từ chối!');
+      error.status = 403;
       throw error;
     }
 

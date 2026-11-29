@@ -134,7 +134,7 @@ class UserRepository {
           }
         }
       });
-    });
+    }, { maxWait: 10000, timeout: 20000 });
   }
 
   async updateUserPassword(userId, newPasswordHash, requiresChange = false) {
@@ -319,7 +319,7 @@ class UserRepository {
           }
         }
       });
-    });
+    }, { maxWait: 10000, timeout: 20000 });
   }
 
   async blockInspectorAndResetAssignedFacilities(userId) {
@@ -350,7 +350,7 @@ class UserRepository {
           role: true
         }
       });
-    });
+    }, { maxWait: 10000, timeout: 20000 });
   }
 
   async blockCustomerAndCancelPendingReservations(userId) {
@@ -387,7 +387,7 @@ class UserRepository {
           }
         }
       });
-    });
+    }, { maxWait: 10000, timeout: 20000 });
   }
 
   async findAdminContact() {

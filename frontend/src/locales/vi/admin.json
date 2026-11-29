@@ -1179,6 +1179,8 @@
       "lockSuccess": "Khóa tài khoản thành công.",
       "unlockSuccess": "Mở khóa tài khoản thành công.",
       "resetSuccess": "Đặt lại mật khẩu thành công. Mật khẩu tạm thời đã được gửi tới email.",
+      "cannotResetPendingOrRejected": "Không thể đặt lại mật khẩu cho tài khoản đang chờ duyệt hoặc đã bị từ chối.",
+      "cannotTogglePendingOrRejected": "Chỉ có thể khóa hoặc mở khóa tài khoản đã kích hoạt hoặc đang bị khóa.",
       "actionFailed": "Thao tác thất bại!"
     },
     "security": {

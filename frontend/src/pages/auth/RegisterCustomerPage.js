@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
@@ -23,6 +23,13 @@ const RegisterCustomerPage = () => {
   const [copied, setCopied] = useState(false);
   const [agreedPolicy, setAgreedPolicy] = useState(false);
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
+  const errorBoxRef = useRef(null);
+
+  useEffect(() => {
+    if (errorList.length > 0) {
+      errorBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [errorList]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -103,7 +110,10 @@ const RegisterCustomerPage = () => {
         </div>
 
         {errorList.length > 0 && (
-          <div className="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2.5">
+          <div
+            ref={errorBoxRef}
+            className="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2.5"
+          >
             <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
             <div className="flex-1">
               {errorList.length === 1 ? (

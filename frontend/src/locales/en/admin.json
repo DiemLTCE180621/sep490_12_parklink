@@ -1179,6 +1179,8 @@
       "lockSuccess": "Account locked successfully.",
       "unlockSuccess": "Account unlocked successfully.",
       "resetSuccess": "Password reset successfully. A temporary password has been sent to email.",
+      "cannotResetPendingOrRejected": "Cannot reset password for accounts that are pending approval or rejected.",
+      "cannotTogglePendingOrRejected": "Only active or blocked accounts can be locked or unlocked.",
       "actionFailed": "Action failed!"
     },
     "security": {
