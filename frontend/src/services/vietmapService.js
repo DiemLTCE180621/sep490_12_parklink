@@ -1,15 +1,8 @@
-/**
- * Service giao tiếp với hệ thống Vietmap API.
- * Tuân thủ quy tắc kiến trúc Frontend: Nơi DUY NHẤT chứa code gọi API bản đồ Vietmap.
- */
+//service for Vietmap API
 
 const VIETMAP_API_KEY = process.env.REACT_APP_VIETMAP_API_KEY;
 
-/**
- * Tìm kiếm gợi ý địa chỉ theo từ khóa văn bản (Vietmap Search v3).
- * @param {string} text - Từ khóa tìm kiếm
- * @returns {Promise<Array>} Danh sách kết quả địa điểm
- */
+//address suggestion
 export const searchPlaces = async (text) => {
   if (!VIETMAP_API_KEY || !text?.trim()) return [];
   try {
@@ -24,11 +17,7 @@ export const searchPlaces = async (text) => {
   }
 };
 
-/**
- * Lấy chi tiết thông tin địa điểm theo ref_id (Vietmap Place v3).
- * @param {string} refId - Mã định danh địa điểm ref_id
- * @returns {Promise<Object|null>} Thông tin chi tiết địa điểm bao gồm lat, lng
- */
+//get place information details by ref_id
 export const getPlaceDetail = async (refId) => {
   if (!VIETMAP_API_KEY || !refId) return null;
   try {
@@ -43,24 +32,19 @@ export const getPlaceDetail = async (refId) => {
   }
 };
 
-/**
- * Tìm kiếm tọa độ [lat, lng] từ từ khóa hoặc gợi ý địa chỉ.
- * @param {string} query - Chuỗi địa chỉ tìm kiếm
- * @param {Object} [suggestion] - Gợi ý địa điểm đã chọn trước đó
- * @returns {Promise<[number, number]|null>} Cặp tọa độ [lat, lng] hoặc null nếu không tìm thấy
- */
+//search for [lat, lng] coordinates from a keyword or address suggestion
 export const resolveAddressCoordinates = async (query, suggestion = null) => {
   if (!VIETMAP_API_KEY) return null;
 
   try {
     let coordinates = suggestion;
 
-    // Nếu chỉ có ref_id thì lấy tọa độ qua place detail
+    //get coordination place detail by ref_id 
     if ((!coordinates?.lat || !coordinates?.lng) && coordinates?.ref_id) {
       coordinates = await getPlaceDetail(coordinates.ref_id);
     }
 
-    // Nếu chưa có tọa độ và có từ khóa text
+    //if no coordination available
     if ((!coordinates?.lat || !coordinates?.lng) && query?.trim()) {
       const results = await searchPlaces(query);
       const firstResult = results[0];
@@ -85,13 +69,7 @@ export const resolveAddressCoordinates = async (query, suggestion = null) => {
   return null;
 };
 
-/**
- * Chuyển đổi tọa độ [lat, lng] thành tên địa chỉ thực tế (Vietmap Reverse v4).
- * KHÔNG bao giờ trả về chuỗi kinh độ vĩ độ. Chỉ trả về chuỗi địa chỉ có nghĩa hoặc null.
- * @param {number} lat - Vĩ độ
- * @param {number} lng - Kinh độ
- * @returns {Promise<string|null>} Tên địa chỉ rõ ràng hoặc null nếu không tìm được
- */
+//convert coordinates [lat, lng] into a real address name
 export const reverseGeocode = async (lat, lng) => {
   if (!VIETMAP_API_KEY || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
     return null;
@@ -111,7 +89,7 @@ export const reverseGeocode = async (lat, lng) => {
 
     if (!item) return null;
 
-    // Ưu tiên chuỗi hiển thị đầy đủ (display), sau đó đến name + address, hoặc address
+    //give priority to the full display string first, then to name + address, or just address
     const fullDisplay = item.display?.trim();
     if (fullDisplay) return fullDisplay;
 

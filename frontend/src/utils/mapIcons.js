@@ -1,10 +1,6 @@
 import L from 'leaflet';
 
-/**
- * Custom Leaflet icon hình xe ô tô cho các bãi đỗ xe trên bản đồ.
- * Sử dụng L.divIcon kết hợp inline SVG để không cần file ảnh bên ngoài.
- * Màu teal (#0d9488) đồng bộ với design system của ParkLink.
- */
+//custom Leaflet icon
 const facilityCarIcon = L.divIcon({
   className: 'parklink-facility-icon',
   html: `
