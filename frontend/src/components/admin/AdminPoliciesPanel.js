@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -16,11 +16,7 @@ const AdminPoliciesPanel = () => {
   const [error, setError] = useState(null);
   const [toastInfo, setToastInfo] = useState(null);
 
-  useEffect(() => {
-    fetchAdminPolicies();
-  }, []);
-
-  const fetchAdminPolicies = async () => {
+  const fetchAdminPolicies = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -31,7 +27,11 @@ const AdminPoliciesPanel = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    fetchAdminPolicies();
+  }, [fetchAdminPolicies]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return 'N/A';

@@ -1,8 +1,3 @@
-/**
- * File Utility Validator dùng chung phía Backend cho hệ thống ParkLink
- * Sử dụng chuẩn Unicode Property Escapes (\p{L}, \p{N}) của ES2018+
- */
-
 const cleanText = (str) => {
   if (!str) return '';
   return str.trim().replace(/\s+/g, ' ');
