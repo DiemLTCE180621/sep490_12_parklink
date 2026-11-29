@@ -75,3 +75,11 @@ export const getMyTerminationRequests = async () => {
 export const getProviderTerminationRequests = async () => {
   return await api.get('/confirmation-records/termination-requests/provider');
 };
+
+export const isContractExpired = (endDate) => {
+  if (!endDate) return false;
+  const end = new Date(endDate);
+  if (isNaN(end.getTime())) return false;
+  end.setHours(23, 59, 59, 999);
+  return Date.now() > end.getTime();
+};

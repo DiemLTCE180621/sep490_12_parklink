@@ -181,6 +181,154 @@ class ConfirmationRecordRepository {
     });
   }
 
+  async approveContractAtomically({
+    recordId,
+    reservationId,
+    facilityId,
+    isRenewalContract,
+    customerAgreedAt,
+    updatedSnapshot
+  }) {
+    const parsedRecordId = parseInt(recordId, 10);
+    const agreedAt = customerAgreedAt || new Date();
+
+    try {
+      return await prisma.$transaction(async (tx) => {
+        if (reservationId) {
+          const resLock = await tx.reservation_Request.updateMany({
+            where: {
+              id: parseInt(reservationId, 10),
+              status: 'APPROVED'
+            },
+            data: { updated_at: new Date() }
+          });
+
+          if (resLock.count === 0) {
+            return { outcome: 'RESERVATION_NOT_APPROVED' };
+          }
+        }
+
+        const claimResult = await tx.confirmation_Record.updateMany({
+          where: {
+            id: parsedRecordId,
+            status: 'PENDING_SIGNATURE'
+          },
+          data: {
+            status: 'ACTIVE',
+            customer_agreed_at: agreedAt,
+            contract_snapshot: updatedSnapshot
+          }
+        });
+
+        if (claimResult.count === 0) {
+          return { outcome: 'ALREADY_PROCESSED' };
+        }
+
+        let remainingSlots = null;
+        if (!isRenewalContract && facilityId) {
+          const parsedFacilityId = parseInt(facilityId, 10);
+          const slotResult = await tx.facility.updateMany({
+            where: {
+              id: parsedFacilityId,
+              available_slots: { gt: 0 }
+            },
+            data: {
+              available_slots: { decrement: 1 }
+            }
+          });
+
+          if (slotResult.count === 0) {
+            const noSlotErr = new Error('NO_SLOTS_LEFT');
+            noSlotErr.code = 'NO_SLOTS_LEFT';
+            throw noSlotErr;
+          }
+
+          const updatedFacility = await tx.facility.findUnique({
+            where: { id: parsedFacilityId },
+            select: { available_slots: true }
+          });
+          remainingSlots = updatedFacility ? Number(updatedFacility.available_slots) : null;
+        }
+
+        const updatedRecord = await tx.confirmation_Record.findUnique({
+          where: { id: parsedRecordId },
+          include: {
+            reservation: {
+              include: {
+                customer: {
+                  select: USER_BASIC_SELECT
+                },
+                facility: {
+                  select: FACILITY_BASIC_SELECT
+                }
+              }
+            }
+          }
+        });
+
+        return {
+          outcome: 'APPROVED',
+          record: updatedRecord,
+          remainingSlots
+        };
+      });
+    } catch (err) {
+      if (err.code === 'NO_SLOTS_LEFT') {
+        return { outcome: 'NO_SLOTS_LEFT' };
+      }
+      throw err;
+    }
+  }
+
+  async rejectContractAtomically({ recordId, reservationId, updatedSnapshot }) {
+    const parsedRecordId = parseInt(recordId, 10);
+
+    return await prisma.$transaction(async (tx) => {
+      const claimResult = await tx.confirmation_Record.updateMany({
+        where: {
+          id: parsedRecordId,
+          status: 'PENDING_SIGNATURE'
+        },
+        data: {
+          status: 'CANCELLED',
+          contract_snapshot: updatedSnapshot
+        }
+      });
+
+      if (claimResult.count === 0) {
+        return { outcome: 'ALREADY_PROCESSED' };
+      }
+
+      if (reservationId) {
+        await tx.reservation_Request.updateMany({
+          where: {
+            id: parseInt(reservationId, 10),
+            status: { in: ['PENDING', 'APPROVED'] }
+          },
+          data: { status: 'CANCELLED' }
+        });
+      }
+
+      const updatedRecord = await tx.confirmation_Record.findUnique({
+        where: { id: parsedRecordId },
+        include: {
+          reservation: {
+            include: {
+              customer: {
+                select: USER_BASIC_SELECT
+              },
+              facility: {
+                select: FACILITY_BASIC_SELECT
+              }
+            }
+          }
+        }
+      });
+
+      return { outcome: 'REJECTED', record: updatedRecord };
+    });
+  }
+
   async findAllContracts({
     search = '',
     status = '',

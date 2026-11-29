@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { getMyConfirmationRecords } from '../services/confirmationRecordService';
+import { getMyConfirmationRecords, isContractExpired } from '../services/confirmationRecordService';
 import timelineSettingService from '../services/timelineSettingService';
 import { translateDurationText } from '../utils/translations';
 import Toast from '../components/common/Toast';
@@ -21,6 +21,7 @@ import {
 
 const CustomerContractsPage = () => {
   const { t, i18n } = useTranslation('customer');
+  const isEnglish = i18n.language?.startsWith('en');
   const tRef = useRef(t);
   tRef.current = t;
   const navigate = useNavigate();
@@ -254,6 +255,7 @@ const CustomerContractsPage = () => {
           <div className="bg-white rounded-xl border border-gray-200 shadow-xs divide-y divide-gray-100 overflow-hidden">
             {filteredContracts.map((item) => {
               const { isRenewed, newContractCode } = getContractRenewalInfo(item);
+              const isExpired = item.status === 'ACTIVE' && isContractExpired(item.end_date);
               return (
               <div
                 key={item.id}
@@ -269,10 +271,17 @@ const CustomerContractsPage = () => {
                     <span>{t('contracts.card.createdDate')} {new Date(item.created_at).toLocaleDateString(dateLocale)}</span>
                     <span>•</span>
                     {item.status === 'ACTIVE' ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        {t('contracts.card.statusActive')}
-                      </span>
+                      isExpired ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-300">
+                          <span className="w-1.5 h-1.5 rounded-full bg-gray-500" />
+                          {isEnglish ? 'Expired' : 'Đã hết hạn'}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          {t('contracts.card.statusActive')}
+                        </span>
+                      )
                     ) : item.status === 'TERMINATED' ? (
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
@@ -378,6 +387,18 @@ const CustomerContractsPage = () => {
                       >
                         <PenTool className="w-3.5 h-3.5" />
                         {t('contracts.card.viewAndConfirm')}
+                      </button>
+                    ) : item.status === 'ACTIVE' && isExpired ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenDetail(item.id);
+                        }}
+                        className="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        {t('contracts.card.details')}
                       </button>
                     ) : item.status === 'ACTIVE' ? (
                       isRenewed ? (

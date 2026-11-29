@@ -332,15 +332,15 @@ class ReservationService {
       throw this.createError('Hợp đồng đã có hiệu lực (ACTIVE). Vui lòng gửi yêu cầu chấm dứt hợp đồng thay vì hủy yêu cầu đặt chỗ!', 400);
     }
 
-    const updatedReservation = await reservationRepository.updateStatus(reservationId, 'CANCELLED');
-
-    if (reservation.confirmation_record && reservation.confirmation_record.status === 'PENDING_SIGNATURE') {
-      await confirmationRecordRepository.updateStatusAndSnapshot(
-        reservation.confirmation_record.id,
-        'CANCELLED',
-        reservation.confirmation_record.contract_snapshot
-      );
+    const cancelResult = await reservationRepository.cancelReservationWithContractAtomically(reservationId);
+    if (cancelResult.outcome === 'CONTRACT_ALREADY_ACTIVE') {
+      throw this.createError('Hợp đồng đã có hiệu lực (ACTIVE). Vui lòng gửi yêu cầu chấm dứt hợp đồng thay vì hủy yêu cầu đặt chỗ!', 400);
     }
+    if (cancelResult.outcome === 'INVALID_STATUS') {
+      throw this.createError('Yêu cầu thuê này đã được xử lý hoặc đã bị hủy trước đó!', 400);
+    }
+
+    const updatedReservation = cancelResult.reservation;
 
     const providerId = reservation.facility?.provider_id || reservation.facility?.provider?.id;
     const facilityName = reservation.facility?.name || 'bãi đỗ xe';
@@ -402,7 +402,10 @@ class ReservationService {
     }
 
     const { calculated: timelines } = await timelineSettingService.getTimelineSettings();
-    const updated = await reservationRepository.updateStatus(reservationId, status);
+    const updated = await reservationRepository.updateStatusIfMatches(reservationId, 'PENDING', status);
+    if (!updated) {
+      throw this.createError('Yêu cầu thuê này đã được xử lý hoặc đã bị hủy trước đó!', 400);
+    }
 
     const io = getIO();
     const facilityName = reservation.facility?.name || 'bãi đỗ xe';

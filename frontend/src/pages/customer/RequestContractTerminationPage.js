@@ -19,7 +19,8 @@ import {
   getConfirmationRecordDetail,
   requestEarlyTermination,
   cancelEarlyTermination,
-  confirmContractTermination
+  confirmContractTermination,
+  isContractExpired
 } from '../../services/confirmationRecordService';
 import timelineSettingService from '../../services/timelineSettingService';
 import Toast from '../../components/common/Toast';
@@ -88,6 +89,13 @@ const RequestContractTerminationPage = () => {
       const data = res.data?.confirmation_record || res.confirmation_record;
       if (!data) {
         throw new Error(tRef.current('contractTerminate.errors.notFound'));
+      }
+      if (isContractExpired(data.end_date)) {
+        throw new Error(
+          i18n.language?.startsWith('en')
+            ? 'This contract has expired and can no longer be terminated.'
+            : 'Hợp đồng đã hết hạn, không thể gửi yêu cầu chấm dứt!'
+        );
       }
       setContract(data);
 
