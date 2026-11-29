@@ -2,7 +2,7 @@ import StatusBadge from '../common/StatusBadge';
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { getProviderConfirmationRecords } from '../../services/confirmationRecordService';
+import { getProviderConfirmationRecords, isContractExpired } from '../../services/confirmationRecordService';
 import Toast from '../common/Toast';
 import {
   FileText,
@@ -116,7 +116,10 @@ const ProviderContractsPanel = ({ onNavigateToActiveCustomers }) => {
   }).length;
   const terminatedCount = contracts.filter((c) => c.status === 'TERMINATED' || c.status === 'CANCELLED').length;
 
-  const getStatusBadge = (status) => {
+  const getStatusBadge = (status, isExpired = false) => {
+    if (status === 'ACTIVE' && isExpired) {
+      return <StatusBadge status="CANCELLED" label={isEnglish ? 'Expired' : 'Đã hết hạn'} size="sm" />;
+    }
     switch (status) {
       case 'PENDING_SIGNATURE':
         return <StatusBadge status="PENDING" label={t('contracts.statuses.PENDING_SIGNATURE')} size="sm" />;
@@ -298,6 +301,7 @@ const ProviderContractsPanel = ({ onNavigateToActiveCustomers }) => {
               const snap = getSnapshot(item);
               const pendingExt = snap?.extension_request?.status === 'PENDING' ? snap.extension_request : null;
               const pendingTerm = snap?.termination_request?.status === 'PENDING' ? snap.termination_request : null;
+              const isExpired = item.status === 'ACTIVE' && isContractExpired(item.end_date);
 
               return (
                 <div
@@ -313,9 +317,9 @@ const ProviderContractsPanel = ({ onNavigateToActiveCustomers }) => {
                       <span>•</span>
                       <span>{t('contracts.card.createdAt', { date: new Date(item.created_at).toLocaleDateString(isEnglish ? 'en-GB' : 'vi-VN') })}</span>
                       <span>•</span>
-                      {getStatusBadge(item.status)}
+                      {getStatusBadge(item.status, isExpired)}
 
-                      {pendingExt && (
+                      {pendingExt && !isExpired && (
                         <>
                           <span>•</span>
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300">
@@ -325,7 +329,7 @@ const ProviderContractsPanel = ({ onNavigateToActiveCustomers }) => {
                         </>
                       )}
 
-                      {pendingTerm && (
+                      {pendingTerm && !isExpired && (
                         <>
                           <span>•</span>
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-300">
@@ -396,7 +400,7 @@ const ProviderContractsPanel = ({ onNavigateToActiveCustomers }) => {
 
                   
                   <div className="flex items-center justify-end shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-gray-200 gap-2">
-                    {pendingTerm && (
+                    {pendingTerm && !isExpired && (
                       <button
                         type="button"
                         onClick={(e) => {
@@ -410,7 +414,7 @@ const ProviderContractsPanel = ({ onNavigateToActiveCustomers }) => {
                       </button>
                     )}
 
-                    {pendingExt && (
+                    {pendingExt && !isExpired && (
                       <button
                         type="button"
                         onClick={(e) => {
@@ -424,7 +428,7 @@ const ProviderContractsPanel = ({ onNavigateToActiveCustomers }) => {
                       </button>
                     )}
 
-                    {item.status === 'ACTIVE' && !pendingTerm && (
+                    {item.status === 'ACTIVE' && !pendingTerm && !isExpired && (
                       <button
                         type="button"
                         onClick={(e) => {
