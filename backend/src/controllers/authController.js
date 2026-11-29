@@ -48,6 +48,14 @@ class AuthController {
         data: result
       });
     } catch (error) {
+      if (error.code === 'PLATFORM_FEE_CHANGED') {
+        return res.status(409).json({
+          status: 'fail',
+          code: error.code,
+          message: error.message,
+          data: { current_fee: error.currentFee }
+        });
+      }
       next(error);
     }
   }

@@ -1,5 +1,4 @@
 class ChatValidation {
-    // Kiểm tra dữ liệu đầu vào khi tạo phòng chat
     validateCreateRoom(req, res, next) {
         const { customerId, facilityId } = req.body;
         if (!customerId || !facilityId) {

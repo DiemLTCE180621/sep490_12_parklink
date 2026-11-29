@@ -8,8 +8,8 @@ const ChatList = ({ rooms, activeRoomId, onSelectRoom }) => {
     const { user } = useAuth();
 
     return (
-        <div className="w-[350px] border-r border-slate-200 bg-slate-50/50 flex flex-col h-full shrink-0">
-            <div className="p-5 border-b border-slate-200 bg-white flex items-center gap-3">
+        <div className="w-full min-w-0 border-r border-slate-200 bg-slate-50/50 flex flex-col h-full md:w-[350px] md:shrink-0">
+            <div className="p-4 sm:p-5 border-b border-slate-200 bg-white flex items-center gap-3">
                 <div className="bg-teal-100 p-2 rounded-xl text-teal-600">
                     <MessageCircle size={24} strokeWidth={2.5} />
                 </div>

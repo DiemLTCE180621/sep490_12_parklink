@@ -102,7 +102,8 @@
       "slotsUnit": "chỗ đỗ",
       "tierRange": "Áp dụng khung {{min}} - {{max}} chỗ",
       "tierFrom": "Áp dụng khung từ {{min}} chỗ trở lên",
-      "emptyHint": "Vui lòng nhập số chỗ đỗ để xác định gói phí áp dụng"
+      "emptyHint": "Vui lòng nhập số chỗ đỗ để xác định gói phí áp dụng",
+      "confirmUpdatedFee": "Tôi đã xem lại và đồng ý với mức phí nền tảng mới: {{amount}} VNĐ."
     },
     "approvalNotice": {
       "title": "Quy trình đăng ký Chủ bãi đỗ xe:",
@@ -139,6 +140,10 @@
       "priceMin": "Giá thuê theo tháng phải tối thiểu 100.000 VNĐ.",
       "policyRequired": "Vui lòng đọc và tích chọn đồng ý với Chính sách & Quy định dành cho Chủ bãi đỗ xe của ParkLink.",
       "vehicleTypesRequired": "Vui lòng chọn ít nhất một loại phương tiện nhận gửi.",
+      "feeUnavailable": "Hiện không có gói phí phù hợp với sức chứa đã nhập. Vui lòng kiểm tra lại.",
+      "feeChanged": "Phí nền tảng đã thay đổi từ {{oldAmount}} VNĐ thành {{newAmount}} VNĐ. Vui lòng xem lại và xác nhận mức phí mới.",
+      "feeRefreshFailed": "Phí nền tảng đã thay đổi nhưng không tải được mức phí mới. Vui lòng tải lại trang.",
+      "feeConfirmationRequired": "Vui lòng xác nhận mức phí nền tảng mới trước khi đăng ký lại.",
       "submitFailed": "Khai báo bãi đỗ xe thất bại!"
     }
   }

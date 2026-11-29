@@ -6,7 +6,7 @@ class ChatService {
     async getOrCreateRoom(data) {
         const { customerId, facilityId } = data;
         let providerId = data.providerId;
-        if (!providerId || providerId === 28) {
+        if (!providerId) {
             const facility = await prisma.facility.findUnique({ where: { id: Number(facilityId) } });
             if (!facility) throw new Error('Bãi đỗ xe không tồn tại trong hệ thống');
             providerId = facility.provider_id;
