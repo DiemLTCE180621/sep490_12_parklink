@@ -251,18 +251,23 @@ const ChatPage = () => {
     const activeRoom = rooms.find(r => r.id === activeRoomId);
 
     return (
-        <div className="w-full bg-white border-b border-slate-200">
-            <div className="flex w-full h-[75vh] min-h-[600px]">
-                <ChatList
-                    rooms={rooms}
-                    activeRoomId={activeRoomId}
-                    onSelectRoom={setActiveRoomId}
-                />
-                <ChatWindow
-                    room={activeRoom}
-                    messages={messages}
-                    onSendMessage={handleSendMessage}
-                />
+        <div className="w-full min-w-0 bg-white border-b border-slate-200">
+            <div className="flex w-full min-w-0 h-[calc(100dvh-8rem)] min-h-[24rem] overflow-hidden md:h-[75vh] md:min-h-[600px]">
+                <div className={`${activeRoomId ? 'hidden md:flex' : 'flex'} w-full min-w-0 md:w-[350px] md:shrink-0`}>
+                    <ChatList
+                        rooms={rooms}
+                        activeRoomId={activeRoomId}
+                        onSelectRoom={setActiveRoomId}
+                    />
+                </div>
+                <div className={`${activeRoomId ? 'flex' : 'hidden md:flex'} w-full min-w-0 flex-1`}>
+                    <ChatWindow
+                        room={activeRoom}
+                        messages={messages}
+                        onSendMessage={handleSendMessage}
+                        onBackToList={() => setActiveRoomId(null)}
+                    />
+                </div>
             </div>
         </div>
     );

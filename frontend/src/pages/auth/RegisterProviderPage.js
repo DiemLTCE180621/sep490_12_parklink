@@ -41,6 +41,8 @@ const RegisterProviderPage = () => {
   const [errorList, setErrorList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [successResult, setSuccessResult] = useState(null);
+  const [feeChangeNeedsConfirmation, setFeeChangeNeedsConfirmation] = useState(false);
+  const [feeChangeConfirmed, setFeeChangeConfirmed] = useState(false);
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -103,6 +105,7 @@ const RegisterProviderPage = () => {
   const handleCapacityChange = (e) => {
     const rawVal = e.target.value.replace(/\D/g, '');
     setFormData((prev) => ({ ...prev, capacity: rawVal }));
+    setFeeChangeConfirmed(false);
     if (errorList.length > 0) setErrorList([]);
   };
 
@@ -210,6 +213,16 @@ const RegisterProviderPage = () => {
       return;
     }
 
+    if (!matchedFee) {
+      setErrorList([t('provider.errors.feeUnavailable')]);
+      return;
+    }
+
+    if (feeChangeNeedsConfirmation && !feeChangeConfirmed) {
+      setErrorList([t('provider.errors.feeConfirmationRequired')]);
+      return;
+    }
+
     try {
       setLoading(true);
       const res = await registerProvider({
@@ -223,12 +236,44 @@ const RegisterProviderPage = () => {
         capacity: formData.capacity,
         price_per_month: formData.price_per_month,
         vehicle_types: formData.vehicle_types,
-        amenity_ids: formData.amenity_ids
+        amenity_ids: formData.amenity_ids,
+        platform_fee_quote: { fee_amount: systemFee }
       });
 
       setSuccessResult(res?.data);
     } catch (err) {
-      if (err.errors && err.errors.length > 0) {
+      const apiError = err.response?.data;
+      if (apiError?.code === 'PLATFORM_FEE_CHANGED') {
+        setFeeChangeNeedsConfirmation(true);
+        setFeeChangeConfirmed(false);
+        try {
+          const feesRes = await platformFeeService.getActiveFees();
+          const latestFees = feesRes?.data || feesRes || [];
+          if (!Array.isArray(latestFees)) {
+            throw new Error('Danh sách phí nền tảng không hợp lệ.');
+          }
+
+          setPlatformFees(latestFees);
+          const latestMatchedFee = latestFees.find((fee) => (
+            fee.is_active &&
+            capacitySlots >= fee.min_slots &&
+            (fee.max_slots === null || fee.max_slots === undefined || capacitySlots <= fee.max_slots)
+          ));
+
+          if (latestMatchedFee) {
+            const locale = isEnglish ? 'en-US' : 'vi-VN';
+            setErrorList([t('provider.errors.feeChanged', {
+              oldAmount: Number(systemFee).toLocaleString(locale),
+              newAmount: Number(latestMatchedFee.fee_amount).toLocaleString(locale)
+            })]);
+          } else {
+            setErrorList([t('provider.errors.feeUnavailable')]);
+          }
+        } catch {
+          setPlatformFees([]);
+          setErrorList([t('provider.errors.feeRefreshFailed')]);
+        }
+      } else if (err.errors && err.errors.length > 0) {
         setErrorList(err.errors);
       } else {
         setErrorList([err.message || t('provider.errors.submitFailed')]);
@@ -481,6 +526,25 @@ const RegisterProviderPage = () => {
                     </span>
                   </div>
                 </div>
+                {feeChangeNeedsConfirmation && matchedFee && (
+                  <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3.5">
+                    <input
+                      id="confirmUpdatedPlatformFee"
+                      type="checkbox"
+                      checked={feeChangeConfirmed}
+                      onChange={(e) => {
+                        setFeeChangeConfirmed(e.target.checked);
+                        if (errorList.length > 0) setErrorList([]);
+                      }}
+                      className="mt-0.5 h-4 w-4 cursor-pointer rounded border-gray-300 text-neighbor-600 focus:ring-neighbor-500"
+                    />
+                    <label htmlFor="confirmUpdatedPlatformFee" className="cursor-pointer text-sm leading-relaxed text-amber-900">
+                      {t('provider.feeBox.confirmUpdatedFee', {
+                        amount: systemFee.toLocaleString(isEnglish ? 'en-US' : 'vi-VN')
+                      })}
+                    </label>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -583,7 +647,7 @@ const RegisterProviderPage = () => {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !matchedFee || (feeChangeNeedsConfirmation && !feeChangeConfirmed)}
               className="w-full py-3.5 px-6 bg-neighbor-600 hover:bg-neighbor-700 active:bg-neighbor-800 text-white font-bold text-base rounded-lg shadow-xs transition-colors flex justify-center items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {loading ? t('provider.submitting') : (

@@ -4,11 +4,9 @@ class ChatController {
     async getUserRooms(req, res) {
         try {
             const userId = req.user?.userId || req.query.userId;
-            console.log("=> API getUserRooms called for userId:", userId);
             if (!userId) throw new Error('Không có thông tin userId');
 
             const rooms = await chatService.getUserRooms(userId);
-            console.log("=> Returning rooms count:", rooms.length);
             res.json({ success: true, data: rooms });
         } catch (error) {
             console.error("=> API getUserRooms Error:", error);
@@ -29,9 +27,7 @@ class ChatController {
     async getOrCreateRoom(req, res) {
         try {
             const data = req.body; // { customerId, providerId, facilityId }
-            console.log("=> API getOrCreateRoom called with:", data);
             const room = await chatService.getOrCreateRoom(data);
-            console.log("=> Room created/found:", room.id);
             res.json({ success: true, data: room });
         } catch (error) {
             console.error("=> API getOrCreateRoom Error:", error);

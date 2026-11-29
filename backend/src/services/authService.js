@@ -111,7 +111,8 @@ class AuthService {
       price_per_month,
       vehicle_types,
       amenity_ids,
-      images
+      images,
+      platform_fee_quote
     } = data;
 
     if (!email) {
@@ -127,6 +128,43 @@ class AuthService {
       throw error;
     }
 
+    const quotedFeeAmount = Number(platform_fee_quote?.fee_amount);
+    if (
+      platform_fee_quote?.fee_amount === undefined ||
+      platform_fee_quote.fee_amount === null ||
+      platform_fee_quote.fee_amount === '' ||
+      !Number.isFinite(quotedFeeAmount)
+    ) {
+      const error = new Error('Vui lòng tải lại và xác nhận mức phí nền tảng trước khi đăng ký.');
+      error.status = 400;
+      throw error;
+    }
+
+    const slotCount = parseInt(capacity, 10);
+    let feeCalculation;
+    try {
+      feeCalculation = await platformFeeService.calculateFeeBySlots(slotCount);
+    } catch (error) {
+      if (error.status === 404) {
+        const feeChangedError = new Error('Gói phí nền tảng áp dụng đã thay đổi.');
+        feeChangedError.status = 409;
+        feeChangedError.code = 'PLATFORM_FEE_CHANGED';
+        feeChangedError.currentFee = null;
+        throw feeChangedError;
+      }
+      throw error;
+    }
+
+    if (quotedFeeAmount !== Number(feeCalculation.fee_amount)) {
+      const error = new Error('Phí nền tảng đã thay đổi kể từ khi bạn mở biểu mẫu.');
+      error.status = 409;
+      error.code = 'PLATFORM_FEE_CHANGED';
+      error.currentFee = feeCalculation;
+      throw error;
+    }
+
+    const system_fee = feeCalculation.fee_amount;
+
     let providerRole = await roleRepository.findByName('PROVIDER');
     if (!providerRole) {
       providerRole = await roleRepository.createRole({
@@ -134,10 +172,6 @@ class AuthService {
         description: 'Chủ bãi đỗ xe (Parking Provider)'
       });
     }
-
-    const slotCount = parseInt(capacity, 10);
-    const feeCalculation = await platformFeeService.calculateFeeBySlots(slotCount);
-    const system_fee = feeCalculation.fee_amount;
 
     const tempPassword = emailService.generateRandomPassword();
     const salt = await bcrypt.genSalt(10);

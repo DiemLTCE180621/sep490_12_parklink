@@ -102,7 +102,8 @@
       "slotsUnit": "slots",
       "tierRange": "Package: {{min}} - {{max}} slots",
       "tierFrom": "Package: {{min}}+ slots",
-      "emptyHint": "Please enter the slot capacity to determine the applicable platform fee package"
+      "emptyHint": "Please enter the slot capacity to determine the applicable platform fee package",
+      "confirmUpdatedFee": "I have reviewed and agree to the updated platform fee: {{amount}} VND."
     },
     "approvalNotice": {
       "title": "Parking Provider Approval Process:",
@@ -139,6 +140,10 @@
       "priceMin": "Monthly rental price must be at least 100,000 VND.",
       "policyRequired": "Please read and agree to ParkLink's Terms of Service and Parking Provider Policies.",
       "vehicleTypesRequired": "Please select at least one supported vehicle type.",
+      "feeUnavailable": "No platform fee package currently matches this capacity. Please review the capacity.",
+      "feeChanged": "The platform fee changed from {{oldAmount}} VND to {{newAmount}} VND. Please review and confirm the updated fee.",
+      "feeRefreshFailed": "The platform fee changed, but the latest fee could not be loaded. Please reload the page.",
+      "feeConfirmationRequired": "Please confirm the updated platform fee before submitting again.",
       "submitFailed": "Facility registration failed!"
     }
   }

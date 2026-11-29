@@ -52,18 +52,18 @@ const ChatInput = ({ onSendMessage }) => {
     };
 
     return (
-        <form onSubmit={handleSendText} className="p-4 border-t border-slate-200 bg-white">
+        <form onSubmit={handleSendText} className="p-2 sm:p-4 border-t border-slate-200 bg-white">
             <Toast
                 message={toastMessage}
                 type="error"
                 onClose={() => setToastMessage('')}
             />
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-1 sm:gap-2">
                 {/* Nút gửi ảnh & video */}
                 <button
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
-                    className="p-2.5 text-slate-500 hover:text-teal-600 hover:bg-teal-50 rounded-full transition-colors focus:outline-none"
+                    className="shrink-0 p-2 sm:p-2.5 text-slate-500 hover:text-teal-600 hover:bg-teal-50 rounded-full transition-colors focus:outline-none"
                     disabled={loading}
                     title={t('input.uploadMediaTitle')}
                 >
@@ -82,7 +82,7 @@ const ChatInput = ({ onSendMessage }) => {
                 <button
                     type="button"
                     onClick={() => docInputRef.current?.click()}
-                    className="p-2.5 text-slate-500 hover:text-teal-600 hover:bg-teal-50 rounded-full transition-colors focus:outline-none"
+                    className="shrink-0 p-2 sm:p-2.5 text-slate-500 hover:text-teal-600 hover:bg-teal-50 rounded-full transition-colors focus:outline-none"
                     disabled={loading}
                     title={t('input.uploadFileTitle')}
                 >
@@ -102,14 +102,14 @@ const ChatInput = ({ onSendMessage }) => {
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     placeholder={t('input.placeholder')}
-                    className="flex-1 bg-slate-100 border border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 rounded-full px-5 py-2.5 outline-none transition-all"
+                    className="min-w-0 flex-1 bg-slate-100 border border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 rounded-full px-3 sm:px-5 py-2.5 outline-none transition-all"
                     disabled={loading}
                 />
 
                 <button
                     type="submit"
                     disabled={loading || !text.trim()}
-                    className="p-2.5 bg-teal-600 text-white rounded-full hover:bg-teal-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-1 flex items-center justify-center min-w-[44px]"
+                    className="shrink-0 p-2 sm:p-2.5 bg-teal-600 text-white rounded-full hover:bg-teal-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-1 flex items-center justify-center min-w-[40px] sm:min-w-[44px]"
                 >
                     {loading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} className="ml-0.5" />}
                 </button>
