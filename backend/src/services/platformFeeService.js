@@ -1,13 +1,7 @@
 const platformFeeRepository = require('../repositories/platformFeeRepository');
 
-/**
- * Service xử lý toàn bộ Business Logic liên quan đến Quản lý Phí Nền Tảng (Platform Fee)
- */
 class PlatformFeeService {
-  /**
-   * - Administrator: Xem được toàn bộ biểu phí (cả Active và Inactive).
-   * - Parking Provider: Chỉ xem được các biểu phí đang hoạt động (Active).
-   */
+ 
   async getAllFees(userRole) {
     if (userRole === 'ADMIN') {
       return await platformFeeRepository.findAll();
@@ -16,9 +10,6 @@ class PlatformFeeService {
     return await platformFeeRepository.findActiveFees();
   }
 
-  /**
-   * Xem chi tiết một gói phí theo ID:
-   */
   async getFeeById(id, userRole) {
     const fee = await platformFeeRepository.findById(id);
     if (!fee) {
@@ -36,13 +27,9 @@ class PlatformFeeService {
     return fee;
   }
 
-  /**
-   * Tạo mới một gói biểu phí nền tảng theo quy mô chỗ đỗ
-   */
   async createFee(data) {
     const { name, min_slots, max_slots, fee_amount, description, is_active } = data;
 
-    // 1. Kiểm tra trùng tên gói phí
     const existingName = await platformFeeRepository.findByName(name.trim());
     if (existingName) {
       const error = new Error(`Tên biểu phí "${name}" đã tồn tại trên hệ thống!`);
@@ -82,7 +69,7 @@ class PlatformFeeService {
       throw error;
     }
 
-    // 2. Kiểm tra trùng lặp (chồng chéo) khung slot với các gói phí hiện có
+    // Kiểm tra trùng khung slot với các gói phí hiện có
     const allFees = await platformFeeRepository.findAll();
     for (const fee of allFees) {
       const existingMin = fee.min_slots;
@@ -117,9 +104,6 @@ class PlatformFeeService {
     return await platformFeeRepository.create(newFeeData);
   }
 
-  /**
-   * Cập nhật gói biểu phí nền tảng
-   */
   async updateFee(id, data) {
     const existingFee = await platformFeeRepository.findById(id);
     if (!existingFee) {
@@ -128,7 +112,6 @@ class PlatformFeeService {
       throw error;
     }
 
-    // 1. Nếu cập nhật tên, kiểm tra trùng lặp với các cấu hình khác
     if (data.name && data.name.trim().toLowerCase() !== existingFee.name.toLowerCase()) {
       const duplicate = await platformFeeRepository.findByName(data.name.trim());
       if (duplicate && duplicate.id !== id) {
@@ -181,7 +164,7 @@ class PlatformFeeService {
       }
     }
 
-    // 2. Kiểm tra trùng lặp (loại trừ chính gói đang sửa)
+    // check trùng
     const finalMin = updateData.min_slots !== undefined ? updateData.min_slots : existingFee.min_slots;
     const finalMax = updateData.max_slots !== undefined ? updateData.max_slots : (existingFee.max_slots || 15);
 
@@ -217,9 +200,6 @@ class PlatformFeeService {
     return await platformFeeRepository.update(id, updateData);
   }
 
-  /**
-   * Bật/Tắt kích hoạt biểu phí
-   */
   async toggleFeeStatus(id) {
     const existingFee = await platformFeeRepository.findById(id);
     if (!existingFee) {
@@ -238,9 +218,6 @@ class PlatformFeeService {
     };
   }
 
-  /**
-   * Tính toán phí nền tảng theo đề tài ParkLink (Theo quy mô số slot Min - Max):
-   */
   async calculateFeeBySlots(slotCount) {
     const slots = parseInt(slotCount, 10);
     if (isNaN(slots) || slots < 1) {
@@ -255,7 +232,6 @@ class PlatformFeeService {
       throw error;
     }
 
-    // Tìm gói biểu phí phù hợp trong khoảng min_slots <= slots <= max_slots
     const matchedFee = await platformFeeRepository.findFeeBySlots(slots);
     if (!matchedFee) {
       const error = new Error(`Chưa có gói phí nền tảng phù hợp với quy mô ${slots} chỗ đỗ! Vui lòng liên hệ Quản trị viên.`);

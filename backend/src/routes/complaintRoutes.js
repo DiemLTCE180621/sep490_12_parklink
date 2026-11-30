@@ -79,7 +79,6 @@ router.patch(
   complaintController.updateComplaintStatus
 );
 
-// Endpoint cập nhật trạng thái khiếu nại dành riêng cho Admin
 router.patch(
   '/admin/:id/status',
   authenticateToken,
