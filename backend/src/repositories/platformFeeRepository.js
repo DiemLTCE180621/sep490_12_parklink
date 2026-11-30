@@ -1,12 +1,7 @@
 const prisma = require('../config/prisma');
 
-/**
- * Chỉ giao tiếp với bảng platform_fees 
- */
 class PlatformFeeRepository {
-  /**
-   * Lấy toàn bộ danh sách cấu hình đơn giá biểu phí 
-   */
+ 
   async findAll() {
     return await prisma.platform_Fee.findMany({
       orderBy: {
@@ -15,9 +10,6 @@ class PlatformFeeRepository {
     });
   }
 
-  /**
-   * Lấy danh sách các đơn giá đang hoạt động 
-   */
   async findActiveFees() {
     return await prisma.platform_Fee.findMany({
       where: {
@@ -29,18 +21,12 @@ class PlatformFeeRepository {
     });
   }
 
-  /**
-   * Tìm biểu phí theo ID
-   */
   async findById(id) {
     return await prisma.platform_Fee.findUnique({
       where: { id }
     });
   }
 
-  /**
-   * Tìm biểu phí theo tên
-   */
   async findByName(name) {
     return await prisma.platform_Fee.findFirst({
       where: {
@@ -52,9 +38,6 @@ class PlatformFeeRepository {
     });
   }
 
-  /**
-   * Tìm biểu phí phù hợp dựa trên số lượng slot 
-   */
   async findFeeBySlots(slots) {
     return await prisma.platform_Fee.findFirst({
       where: {
@@ -71,18 +54,12 @@ class PlatformFeeRepository {
     });
   }
 
-  /**
-   * Tạo mới một gói biểu phí nền tảng
-   */
   async create(data) {
     return await prisma.platform_Fee.create({
       data
     });
   }
 
-  /**
-   * Cập nhật thông tin gói biểu phí nền tảng
-   */
   async update(id, data) {
     return await prisma.platform_Fee.update({
       where: { id },
@@ -90,9 +67,6 @@ class PlatformFeeRepository {
     });
   }
 
-  /**
-   * Cập nhật trạng thái kích hoạt 
-   */
   async updateStatus(id, isActive) {
     return await prisma.platform_Fee.update({
       where: { id },

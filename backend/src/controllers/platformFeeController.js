@@ -1,9 +1,7 @@
 const platformFeeService = require('../services/platformFeeService');
 
 class PlatformFeeController {
-  /**
-   * Lấy danh sách phí nền tảng
-   */
+
   async getAllFees(req, res, next) {
     try {
       const userRole = req.user.role;
@@ -41,9 +39,6 @@ class PlatformFeeController {
     }
   }
 
-  /**
-   * Xem chi tiết phí nền tảng
-   */
   async getFeeById(req, res, next) {
     try {
       const feeId = parseInt(req.params.id, 10);
@@ -71,9 +66,6 @@ class PlatformFeeController {
     }
   }
 
-  /**
-   * Tạo phí nền tảng
-   */
   async createFee(req, res, next) {
     try {
       const newFee = await platformFeeService.createFee(req.body);
@@ -93,9 +85,6 @@ class PlatformFeeController {
     }
   }
 
-  /**
-   * Cập nhật phí nền tảng
-   */
   async updateFee(req, res, next) {
     try {
       const feeId = parseInt(req.params.id, 10);
@@ -123,9 +112,6 @@ class PlatformFeeController {
     }
   }
 
-  /**
-   * Bật hoặc tắt phí nền tảng
-   */
   async toggleFeeStatus(req, res, next) {
     try {
       const feeId = parseInt(req.params.id, 10);
@@ -153,9 +139,6 @@ class PlatformFeeController {
     }
   }
 
-  /**
-   * Tính phí nền tảng theo số chỗ đỗ
-   */
   async calculateFee(req, res, next) {
     try {
       const { slots } = req.query;
