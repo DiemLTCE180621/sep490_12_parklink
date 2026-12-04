@@ -184,7 +184,15 @@ class ReservationService {
     return await reservationRepository.findAvailableFacilities();
   }
 
-  async createReservationRequest({ customerId, facilityId, vehicleInfo, desiredStartDate }) {
+  async createReservationRequest({
+    customerId,
+    facilityId,
+    vehicleInfo,
+    desiredStartDate,
+    customerIdCard,
+    idCardImages,
+    vehicleImages
+  }) {
     const facility = await facilityRepository.findById(Number(facilityId));
     if (!facility) {
       throw this.createError('Bãi đỗ xe không tồn tại trên hệ thống!', 404);
@@ -226,7 +234,10 @@ class ReservationService {
       customer_id: customerId,
       facility_id: facilityId,
       vehicle_info: vehicleInfo,
-      desired_start_date: desiredStartDate
+      desired_start_date: desiredStartDate,
+      customer_id_card: customerIdCard,
+      id_card_images: idCardImages,
+      vehicle_images: vehicleImages
     });
 
     const providerId = facility.provider_id;
@@ -311,6 +322,11 @@ class ReservationService {
 
     if (!isCustomerOwner && !isFacilityProvider && !isAdmin) {
       throw this.createError('Bạn không có quyền xem thông tin yêu cầu thuê này!', 403);
+    }
+
+    if (reservation.facility?.id) {
+      const providerIdCard = await facilityRepository.findRegistrationIdCardNumber(reservation.facility.id);
+      reservation.facility.provider_id_card = providerIdCard || null;
     }
 
     return reservation;

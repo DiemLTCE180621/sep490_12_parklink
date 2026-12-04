@@ -5,6 +5,7 @@ import {
   getConfirmationRecordDetail,
   acceptConfirmationRecord,
   rejectConfirmationRecord,
+  sendSignContractOtp,
   respondToLeaseExtension,
   confirmContractTermination,
   cancelEarlyTermination,
@@ -14,6 +15,7 @@ import timelineSettingService from '../services/timelineSettingService';
 import { translateDurationText, translateVehicleTypeName, translateVehicleTypeToVi } from '../utils/translations';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from '../components/modals/ConfirmModal';
+import ContractOtpModal from '../components/modals/ContractOtpModal';
 import Toast from '../components/common/Toast';
 import {
   ArrowLeft,
@@ -50,6 +52,10 @@ const ContractDetailPage = () => {
 
   const [isTermsAgreed, setIsTermsAgreed] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [signOtpModalOpen, setSignOtpModalOpen] = useState(false);
+  const [signOtpEmailHint, setSignOtpEmailHint] = useState('');
+  const [signOtpError, setSignOtpError] = useState('');
+  const [sendingSignOtp, setSendingSignOtp] = useState(false);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [confirmTerminationModalOpen, setConfirmTerminationModalOpen] = useState(false);
@@ -150,12 +156,57 @@ const ContractDetailPage = () => {
       ? customerInfo.customer_address
       : fallbackAddress || customerAddress || localStorage.getItem('customer_address') || contract?.reservation?.customer?.address || t('contractDetail.notUpdated');
 
-  const handleExecuteAccept = async () => {
+  const handleRequestSignOtp = async () => {
+    try {
+      setSendingSignOtp(true);
+      setSignOtpError('');
+      const res = await sendSignContractOtp(id);
+      setSignOtpEmailHint(res?.data?.email || contract?.reservation?.customer?.email || '');
+      setConfirmModalOpen(false);
+      setSignOtpModalOpen(true);
+    } catch (err) {
+      setToastInfo({
+        message:
+          err.message ||
+          (i18n.language?.startsWith('en')
+            ? 'Could not send contract signing OTP!'
+            : 'Không thể gửi mã OTP xác nhận ký hợp đồng!'),
+        type: 'error'
+      });
+    } finally {
+      setSendingSignOtp(false);
+    }
+  };
+
+  const handleResendSignOtp = async () => {
+    try {
+      setSendingSignOtp(true);
+      setSignOtpError('');
+      const res = await sendSignContractOtp(id);
+      setSignOtpEmailHint(res?.data?.email || signOtpEmailHint);
+      setToastInfo({
+        message: i18n.language?.startsWith('en')
+          ? 'A new OTP code has been sent to your email!'
+          : 'Đã gửi lại mã OTP mới vào email của bạn!',
+        type: 'success'
+      });
+    } catch (err) {
+      setSignOtpError(
+        err.message || (i18n.language?.startsWith('en') ? 'Could not resend OTP!' : 'Không thể gửi lại mã OTP!')
+      );
+    } finally {
+      setSendingSignOtp(false);
+    }
+  };
+
+  const handleExecuteAccept = async (otpCode) => {
     try {
       setAccepting(true);
+      setSignOtpError('');
       const payload = {
         customer_address: (displayAddress && displayAddress !== 'Chưa cập nhật' && displayAddress !== t('contractDetail.notUpdated')) ? displayAddress : (customerAddress?.trim() || ''),
-        customer_id_card: (displayIdCard && displayIdCard !== 'Chưa cập nhật' && displayIdCard !== t('contractDetail.notUpdated')) ? displayIdCard : (customerIdCard?.trim() || '')
+        customer_id_card: (displayIdCard && displayIdCard !== 'Chưa cập nhật' && displayIdCard !== t('contractDetail.notUpdated')) ? displayIdCard : (customerIdCard?.trim() || ''),
+        otp_code: otpCode
       };
       const res = await acceptConfirmationRecord(id, payload);
       const updated = res.data?.confirmation_record || res.confirmation_record;
@@ -164,10 +215,12 @@ const ContractDetailPage = () => {
         type: 'success'
       });
       setContract(updated);
-      setConfirmModalOpen(false);
+      setSignOtpModalOpen(false);
     } catch (err) {
+      const msg = err.message || t('contractDetail.toasts.acceptError');
+      setSignOtpError(msg);
       setToastInfo({
-        message: err.message || t('contractDetail.toasts.acceptError'),
+        message: msg,
         type: 'error'
       });
     } finally {
@@ -1215,13 +1268,31 @@ const ContractDetailPage = () => {
       <ConfirmModal
         isOpen={confirmModalOpen}
         onClose={() => setConfirmModalOpen(false)}
-        onConfirm={handleExecuteAccept}
+        onConfirm={handleRequestSignOtp}
         title={t('contractDetail.modals.acceptTitle')}
         message={t('contractDetail.modals.acceptMsg')}
         confirmText={t('contractDetail.modals.acceptBtn')}
         cancelText={t('contractDetail.modals.acceptCancel')}
         type="primary"
-        loading={accepting}
+        loading={sendingSignOtp}
+      />
+
+      <ContractOtpModal
+        isOpen={signOtpModalOpen}
+        onClose={() => setSignOtpModalOpen(false)}
+        onConfirm={handleExecuteAccept}
+        onResend={handleResendSignOtp}
+        emailHint={signOtpEmailHint}
+        title={i18n.language?.startsWith('en') ? 'OTP Verification to Sign Contract' : 'Xác thực OTP ký hợp đồng'}
+        description={
+          i18n.language?.startsWith('en')
+            ? 'A 6-digit OTP code has been sent to your email. Please enter it to complete signing the e-contract.'
+            : 'Hệ thống đã gửi mã OTP 6 chữ số tới email của bạn. Vui lòng nhập mã để hoàn tất ký hợp đồng điện tử.'
+        }
+        confirmLabel={i18n.language?.startsWith('en') ? 'Verify & Sign Contract' : 'Xác nhận & Ký hợp đồng'}
+        submitting={accepting}
+        resending={sendingSignOtp}
+        error={signOtpError}
       />
 
       <ConfirmModal

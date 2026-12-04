@@ -15,6 +15,13 @@ const {
 } = require('../validations/confirmationRecordValidation');
 
 router.post(
+  '/send-create-otp',
+  authenticateToken,
+  authorizeRoles('PROVIDER'),
+  confirmationRecordController.sendCreateContractOtp
+);
+
+router.post(
   '/',
   authenticateToken,
   authorizeRoles('PROVIDER'),
@@ -167,6 +174,14 @@ router.patch(
   validateConfirmationRecordId,
   validateConfirmContractTermination,
   confirmationRecordController.confirmContractTermination
+);
+
+router.post(
+  '/:id/send-sign-otp',
+  authenticateToken,
+  authorizeRoles('CUSTOMER'),
+  validateConfirmationRecordId,
+  confirmationRecordController.sendSignContractOtp
 );
 
 router.patch(

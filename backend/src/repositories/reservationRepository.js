@@ -53,12 +53,23 @@ class ReservationRepository {
   }
 
   async createReservation(data) {
-    const { customer_id, facility_id, vehicle_info, desired_start_date } = data;
+    const {
+      customer_id,
+      facility_id,
+      vehicle_info,
+      desired_start_date,
+      customer_id_card,
+      id_card_images,
+      vehicle_images
+    } = data;
     return await prisma.reservation_Request.create({
       data: {
         customer_id: parseInt(customer_id, 10),
         facility_id: parseInt(facility_id, 10),
         vehicle_info: vehicle_info.trim(),
+        customer_id_card: customer_id_card || null,
+        id_card_images: Array.isArray(id_card_images) ? id_card_images : undefined,
+        vehicle_images: Array.isArray(vehicle_images) ? vehicle_images : undefined,
         desired_start_date: new Date(desired_start_date),
         status: 'PENDING'
       },

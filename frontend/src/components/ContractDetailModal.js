@@ -1,11 +1,16 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { getConfirmationRecordDetail, acceptConfirmationRecord } from '../services/confirmationRecordService';
+import {
+  getConfirmationRecordDetail,
+  acceptConfirmationRecord,
+  sendSignContractOtp
+} from '../services/confirmationRecordService';
 import timelineSettingService from '../services/timelineSettingService';
 import { translateVehicleTypeToVi } from '../utils/translations';
 import { useAuth } from '../context/AuthContext';
 import ConfirmModal from './modals/ConfirmModal';
+import ContractOtpModal from './modals/ContractOtpModal';
 import {
   X,
   FileText,
@@ -20,7 +25,8 @@ import {
 } from 'lucide-react';
 
 const ContractDetailModal = ({ contractId, isOpen, onClose, onRefresh }) => {
-  const { t } = useTranslation('customer');
+  const { t, i18n } = useTranslation('customer');
+  const isEn = i18n.language?.startsWith('en');
   const tRef = useRef(t);
   tRef.current = t;
   const { user } = useAuth();
@@ -37,6 +43,10 @@ const ContractDetailModal = ({ contractId, isOpen, onClose, onRefresh }) => {
 
   const [isTermsAgreed, setIsTermsAgreed] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [signOtpModalOpen, setSignOtpModalOpen] = useState(false);
+  const [signOtpEmailHint, setSignOtpEmailHint] = useState('');
+  const [signOtpError, setSignOtpError] = useState('');
+  const [sendingSignOtp, setSendingSignOtp] = useState(false);
   const [timelineSettings, setTimelineSettings] = useState(null);
 
   useEffect(() => {
@@ -149,22 +159,58 @@ const ContractDetailModal = ({ contractId, isOpen, onClose, onRefresh }) => {
 
   const contractIssueDate = contract?.created_at ? new Date(contract.created_at) : new Date();
 
-  const handleExecuteAccept = async () => {
+  const handleRequestSignOtp = async () => {
+    try {
+      setSendingSignOtp(true);
+      setError(null);
+      setSignOtpError('');
+      const res = await sendSignContractOtp(contractId);
+      setSignOtpEmailHint(res?.data?.email || contract?.reservation?.customer?.email || '');
+      setConfirmModalOpen(false);
+      setSignOtpModalOpen(true);
+    } catch (err) {
+      setError(
+        err.message ||
+          (isEn ? 'Could not send contract signing OTP!' : 'Không thể gửi mã OTP xác nhận ký hợp đồng!')
+      );
+    } finally {
+      setSendingSignOtp(false);
+    }
+  };
+
+  const handleResendSignOtp = async () => {
+    try {
+      setSendingSignOtp(true);
+      setSignOtpError('');
+      const res = await sendSignContractOtp(contractId);
+      setSignOtpEmailHint(res?.data?.email || signOtpEmailHint);
+    } catch (err) {
+      setSignOtpError(err.message || (isEn ? 'Could not resend OTP!' : 'Không thể gửi lại mã OTP!'));
+    } finally {
+      setSendingSignOtp(false);
+    }
+  };
+
+  const handleExecuteAccept = async (otpCode) => {
     try {
       setAccepting(true);
       setError(null);
+      setSignOtpError('');
       const payload = {
         customer_address: (displayAddress && displayAddress !== 'Chưa cập nhật') ? displayAddress : (customerAddress?.trim() || ''),
-        customer_id_card: (displayIdCard && displayIdCard !== 'Chưa cập nhật') ? displayIdCard : (customerIdCard?.trim() || '')
+        customer_id_card: (displayIdCard && displayIdCard !== 'Chưa cập nhật') ? displayIdCard : (customerIdCard?.trim() || ''),
+        otp_code: otpCode
       };
       const res = await acceptConfirmationRecord(contractId, payload);
       const updated = res.data?.confirmation_record || res.confirmation_record;
       setSuccessMsg(t('contractModal.acceptSuccess'));
       setContract(updated);
-      setConfirmModalOpen(false);
+      setSignOtpModalOpen(false);
       if (onRefresh) onRefresh();
     } catch (err) {
-      setError(err.message || t('contractModal.acceptError'));
+      const msg = err.message || t('contractModal.acceptError');
+      setSignOtpError(msg);
+      setError(msg);
     } finally {
       setAccepting(false);
     }
@@ -482,13 +528,31 @@ const ContractDetailModal = ({ contractId, isOpen, onClose, onRefresh }) => {
       <ConfirmModal
         isOpen={confirmModalOpen}
         onClose={() => setConfirmModalOpen(false)}
-        onConfirm={handleExecuteAccept}
+        onConfirm={handleRequestSignOtp}
         title={t('contractDetail.modals.acceptTitle')}
         message={t('contractDetail.modals.acceptMsg')}
         confirmText={t('contractDetail.modals.acceptBtn')}
         cancelText={t('contractDetail.modals.acceptCancel')}
         type="primary"
-        loading={accepting}
+        loading={sendingSignOtp}
+      />
+
+      <ContractOtpModal
+        isOpen={signOtpModalOpen}
+        onClose={() => setSignOtpModalOpen(false)}
+        onConfirm={handleExecuteAccept}
+        onResend={handleResendSignOtp}
+        emailHint={signOtpEmailHint}
+        title={isEn ? 'OTP Verification to Sign Contract' : 'Xác thực OTP ký hợp đồng'}
+        description={
+          isEn
+            ? 'A 6-digit OTP code has been sent to your email. Please enter it to complete signing the e-contract.'
+            : 'Hệ thống đã gửi mã OTP 6 chữ số tới email của bạn. Vui lòng nhập mã để hoàn tất ký hợp đồng điện tử.'
+        }
+        confirmLabel={isEn ? 'Verify & Sign Contract' : 'Xác nhận & Ký hợp đồng'}
+        submitting={accepting}
+        resending={sendingSignOtp}
+        error={signOtpError}
       />
     </div>,
     document.body

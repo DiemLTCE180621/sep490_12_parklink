@@ -121,6 +121,9 @@ model Reservation_Request {
   customer_id        Int
   facility_id        Int
   vehicle_info       String   @db.VarChar(255)
+  customer_id_card   String?  @db.VarChar(20)
+  id_card_images     Json?
+  vehicle_images     Json?
   desired_start_date DateTime @db.Date
   status             String   @default("PENDING") @db.VarChar(30)
   created_at         DateTime @default(now())

@@ -3,6 +3,8 @@ const reservationRepository = require('../repositories/reservationRepository');
 const facilityRepository = require('../repositories/facilityRepository');
 const notificationRepository = require('../repositories/notificationRepository');
 const timelineSettingService = require('./timelineSettingService');
+const emailService = require('../utils/emailService');
+const contractOtpStore = require('../utils/contractOtpStore');
 const { getIO } = require('../config/socket');
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
@@ -164,31 +166,17 @@ class ConfirmationRecordService {
     return { brand, plate, idCard, address };
   }
 
-  async createConfirmationRecord({
-    providerId,
-    reservationId,
-    agreedPrice,
-    paymentDeadlineDay,
-    startDate,
-    endDate,
-    parkingSpot,
-    vehicleType,
-    licensePlate,
-    customerAddress,
-    customerIdCard,
-    terms
-  }) {
+  async validateReservationForContractCreation(reservationId, providerId) {
     const reservation = await reservationRepository.findById(reservationId);
     if (!reservation) {
       throw this.createError('Không tìm thấy thông tin yêu cầu thuê bãi xe!', 404);
     }
 
-    if (Number(reservation.facility.provider_id) !== Number(providerId)) {
+    if (Number(reservation.facility?.provider_id) !== Number(providerId)) {
       throw this.createError('Bạn không có quyền tạo biên bản xác nhận cho bãi đỗ xe này!', 403);
     }
 
     const { calculated: timelines } = await timelineSettingService.getTimelineSettings();
-
     const approvedTimestamp = reservation.updated_at ? new Date(reservation.updated_at).getTime() : Date.now();
     const isExpiredCreation = Date.now() - approvedTimestamp > timelines.contractCreationMs;
 
@@ -234,6 +222,64 @@ class ConfirmationRecordService {
       throw this.createError('Yêu cầu thuê bãi xe này đã được tạo biên bản xác nhận điện tử trước đó!', 400);
     }
 
+    return { reservation, timelines };
+  }
+
+  async sendCreateContractOtp({ providerId, reservationId }) {
+    const parsedReservationId = parseInt(reservationId, 10);
+    if (!parsedReservationId || parsedReservationId <= 0) {
+      throw this.createError('Mã yêu cầu thuê bãi xe (reservation_id) không hợp lệ!', 400);
+    }
+
+    const { reservation } = await this.validateReservationForContractCreation(parsedReservationId, providerId);
+
+    const providerEmail = reservation.facility?.provider?.email;
+    if (!providerEmail) {
+      throw this.createError('Không tìm thấy email của chủ bãi để gửi mã OTP!', 400);
+    }
+
+    const otpKey = `provider_create:${providerId}:${parsedReservationId}`;
+    const { code, expiresInSeconds } = contractOtpStore.generateAndSaveOtp(otpKey);
+
+    await emailService.sendContractOTPEmail({
+      toEmail: providerEmail,
+      fullName: reservation.facility?.provider?.full_name || 'Chủ bãi xe',
+      otpCode: code,
+      actionLabel: 'tạo và gửi hợp đồng điện tử',
+      facilityName: reservation.facility?.name
+    });
+
+    return {
+      email: contractOtpStore.maskEmail(providerEmail),
+      expiresInSeconds
+    };
+  }
+
+  async createConfirmationRecord({
+    providerId,
+    reservationId,
+    agreedPrice,
+    paymentDeadlineDay,
+    startDate,
+    endDate,
+    parkingSpot,
+    vehicleType,
+    licensePlate,
+    customerAddress,
+    customerIdCard,
+    terms,
+    otpCode
+  }) {
+    const { reservation, timelines } = await this.validateReservationForContractCreation(reservationId, providerId);
+
+    const otpCheck = contractOtpStore.verifyAndConsumeOtp(
+      `provider_create:${providerId}:${reservationId}`,
+      otpCode
+    );
+    if (!otpCheck.valid) {
+      throw this.createError(otpCheck.message, 400);
+    }
+
     const contractCode = `HD-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
     const providerIdCard = await facilityRepository.findRegistrationIdCardNumber(reservation.facility.id);
     const { brand: fallbackBrand, plate: fallbackPlate, idCard: fallbackIdCard, address: fallbackAddress } =
@@ -268,12 +314,14 @@ class ConfirmationRecordService {
         customer_id_card:
           customerIdCard && customerIdCard !== 'Chưa cập nhật' && customerIdCard.trim() !== ''
             ? customerIdCard.trim()
-            : fallbackIdCard || 'Chưa cập nhật'
+            : reservation.customer_id_card || fallbackIdCard || 'Chưa cập nhật',
+        id_card_images: Array.isArray(reservation.id_card_images) ? reservation.id_card_images : []
       },
       vehicle_info: {
         vehicle_info_raw: reservation.vehicle_info,
         vehicle_type: vehicleType || fallbackBrand || 'Phương tiện đăng ký đỗ',
-        license_plate: licensePlate || fallbackPlate || reservation.vehicle_info
+        license_plate: licensePlate || fallbackPlate || reservation.vehicle_info,
+        vehicle_images: Array.isArray(reservation.vehicle_images) ? reservation.vehicle_images : []
       },
       rental_info: {
         parking_spot: parkingSpot || 'Vị trí đỗ tự do trong bãi',
@@ -300,6 +348,7 @@ class ConfirmationRecordService {
       },
       confirmation: {
         provider_agreed_at: new Date(),
+        provider_otp_verified_at: new Date(),
         customer_agreed_at: null,
         is_agreed: false
       }
@@ -384,8 +433,11 @@ class ConfirmationRecordService {
       const custInfo = record.contract_snapshot.customer_info;
       const { idCard, address } = this.extractVehicleMetadata(record.reservation?.vehicle_info);
 
-      if ((!custInfo.customer_id_card || custInfo.customer_id_card === 'Chưa cập nhật') && idCard) {
-        custInfo.customer_id_card = idCard;
+      if (
+        (!custInfo.customer_id_card || custInfo.customer_id_card === 'Chưa cập nhật') &&
+        (record.reservation?.customer_id_card || idCard)
+      ) {
+        custInfo.customer_id_card = record.reservation?.customer_id_card || idCard;
       }
       if (!custInfo.customer_address || custInfo.customer_address === 'Chưa cập nhật') {
         if (address) {
@@ -397,6 +449,43 @@ class ConfirmationRecordService {
     }
 
     return record;
+  }
+
+  async sendSignContractOtp({ recordId, customerId }) {
+    const record = await confirmationRecordRepository.findById(recordId);
+    if (!record) {
+      throw this.createError('Không tìm thấy thông tin biên bản xác nhận điện tử!', 404);
+    }
+
+    if (Number(record.reservation.customer_id) !== Number(customerId)) {
+      throw this.createError('Bạn không phải người sở hữu yêu cầu thuê để yêu cầu OTP ký hợp đồng này!', 403);
+    }
+
+    if (record.status !== 'PENDING_SIGNATURE') {
+      throw this.createError(`Biên bản xác nhận này đã được xử lý hoặc đang ở trạng thái (${record.status})!`, 400);
+    }
+
+    const customerEmail = record.reservation?.customer?.email;
+    if (!customerEmail) {
+      throw this.createError('Không tìm thấy email của khách hàng để gửi mã OTP!', 400);
+    }
+
+    const otpKey = `customer_sign:${customerId}:${recordId}`;
+    const { code, expiresInSeconds } = contractOtpStore.generateAndSaveOtp(otpKey);
+
+    await emailService.sendContractOTPEmail({
+      toEmail: customerEmail,
+      fullName: record.reservation?.customer?.full_name || 'Khách hàng',
+      otpCode: code,
+      actionLabel: 'ký xác nhận hợp đồng điện tử',
+      contractCode: record.contract_code,
+      facilityName: record.reservation?.facility?.name
+    });
+
+    return {
+      email: contractOtpStore.maskEmail(customerEmail),
+      expiresInSeconds
+    };
   }
 
   async acceptConfirmationRecord(recordId, customerId, customerData = {}) {
@@ -411,6 +500,14 @@ class ConfirmationRecordService {
 
     if (record.status !== 'PENDING_SIGNATURE') {
       throw this.createError(`Biên bản xác nhận này đã được xử lý hoặc đang ở trạng thái (${record.status})!`, 400);
+    }
+
+    const otpCheck = contractOtpStore.verifyAndConsumeOtp(
+      `customer_sign:${customerId}:${recordId}`,
+      customerData.otpCode
+    );
+    if (!otpCheck.valid) {
+      throw this.createError(otpCheck.message, 400);
     }
 
     const isRenewalContract = Boolean(
@@ -441,7 +538,7 @@ class ConfirmationRecordService {
         ? customerData.customerIdCard.trim()
         : (existingCust.customer_id_card && existingCust.customer_id_card !== 'Chưa cập nhật' && existingCust.customer_id_card.trim() !== ''
           ? existingCust.customer_id_card
-          : (parsedIdCard || existingCust.customer_id_card || 'Chưa cập nhật'));
+          : (record.reservation?.customer_id_card || parsedIdCard || existingCust.customer_id_card || 'Chưa cập nhật'));
 
     const finalAddress =
       customerData.customerAddress && customerData.customerAddress !== 'Chưa cập nhật' && customerData.customerAddress.trim() !== ''
@@ -460,6 +557,7 @@ class ConfirmationRecordService {
       confirmation: {
         ...currentSnapshot.confirmation,
         customer_agreed_at: now,
+        customer_otp_verified_at: now,
         is_agreed: true
       }
     };

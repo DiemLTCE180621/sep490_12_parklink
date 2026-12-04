@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { sendReservationRequest, getMyReservations } from '../../services/reservationService';
 import facilityService from '../../services/facilityService';
 import timelineSettingService from '../../services/timelineSettingService';
+import uploadService from '../../services/uploadService';
 import Toast from '../../components/common/Toast';
 import { getFacilitySupportedTypes } from '../../constants/vehicleTypes';
 import {
@@ -29,6 +30,9 @@ import {
   CreditCard,
   FileText,
   Clock,
+  Upload,
+  X,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 const CreateReservationPage = () => {
@@ -46,8 +50,12 @@ const CreateReservationPage = () => {
   const [facilityError, setFacilityError] = useState(null);
 
   const [customerIdCard, setCustomerIdCard] = useState(() => localStorage.getItem('customer_id_card') || '');
+  const [idCardImages, setIdCardImages] = useState([]);
+  const [uploadingIdCard, setUploadingIdCard] = useState(false);
   const [vehicleBrand, setVehicleBrand] = useState('');
   const [licensePlate, setLicensePlate] = useState('');
+  const [vehicleImages, setVehicleImages] = useState([]);
+  const [uploadingVehicle, setUploadingVehicle] = useState(false);
   const [desiredStartDate, setDesiredStartDate] = useState(() => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -154,6 +162,66 @@ const CreateReservationPage = () => {
     });
   };
 
+  const extractUploadedUrls = (res) => {
+    return res?.data?.mediaUrls || res?.mediaUrls || [];
+  };
+
+  const handleUploadIdCardImages = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    try {
+      setUploadingIdCard(true);
+      setFormError(null);
+      const res = await uploadService.uploadFiles(files, 'id-cards');
+      const urls = extractUploadedUrls(res);
+      if (urls.length === 0) {
+        throw new Error('Không nhận được đường dẫn ảnh từ hệ thống.');
+      }
+      setIdCardImages((prev) => [...prev, ...urls].slice(0, 4));
+    } catch (err) {
+      setToastInfo({
+        message: err?.message || 'Lỗi tải ảnh CCCD lên hệ thống!',
+        type: 'error',
+      });
+    } finally {
+      setUploadingIdCard(false);
+    }
+  };
+
+  const handleRemoveIdCardImage = (index) => {
+    setIdCardImages((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleUploadVehicleImages = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    try {
+      setUploadingVehicle(true);
+      setFormError(null);
+      const res = await uploadService.uploadFiles(files, 'vehicles');
+      const urls = extractUploadedUrls(res);
+      if (urls.length === 0) {
+        throw new Error('Không nhận được đường dẫn ảnh từ hệ thống.');
+      }
+      setVehicleImages((prev) => [...prev, ...urls].slice(0, 10));
+    } catch (err) {
+      setToastInfo({
+        message: err?.message || 'Lỗi tải ảnh phương tiện lên hệ thống!',
+        type: 'error',
+      });
+    } finally {
+      setUploadingVehicle(false);
+    }
+  };
+
+  const handleRemoveVehicleImage = (index) => {
+    setVehicleImages((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError(null);
@@ -202,8 +270,21 @@ const CreateReservationPage = () => {
     }
 
     const cleanIdCard = customerIdCard.trim();
-    if (!/^\d{9}$|^\d{12}$/.test(cleanIdCard)) {
-      setFormError(t('createReservation.validation.idCardInvalid'));
+    if (!/^\d{12}$/.test(cleanIdCard)) {
+      setFormError(
+        i18n.language?.startsWith('en')
+          ? 'ID card number (CCCD) must be exactly 12 digits.'
+          : 'Số CCCD không hợp lệ (phải gồm đúng 12 chữ số)!'
+      );
+      return;
+    }
+
+    if (idCardImages.length < 2) {
+      setFormError(
+        i18n.language?.startsWith('en')
+          ? 'Please upload both front and back photos of your ID card (minimum 2 images).'
+          : 'Vui lòng tải lên đủ ảnh CCCD mặt trước và mặt sau (tối thiểu 2 ảnh)!'
+      );
       return;
     }
 
@@ -214,6 +295,15 @@ const CreateReservationPage = () => {
 
     if (!licensePlate?.trim() || licensePlate.trim().length < 3) {
       setFormError(t('createReservation.validation.plateRequired'));
+      return;
+    }
+
+    if (vehicleImages.length < 3) {
+      setFormError(
+        i18n.language?.startsWith('en')
+          ? 'Please upload at least 3 photos of your vehicle.'
+          : 'Vui lòng tải lên ít nhất 3 hình ảnh của phương tiện!'
+      );
       return;
     }
 
@@ -237,6 +327,9 @@ const CreateReservationPage = () => {
         facility_id: facility.id,
         vehicle_info: fullVehicleInfo,
         desired_start_date: desiredStartDate,
+        customer_id_card: cleanIdCard,
+        id_card_images: idCardImages,
+        vehicle_images: vehicleImages,
       });
 
       const resData = response.data?.reservation || response.reservation || { id: 'NEW' };
@@ -622,6 +715,71 @@ const CreateReservationPage = () => {
                       {t('createReservation.applicantSection.idCardHint')}
                     </p>
                   </div>
+
+                  {/* Upload ảnh CCCD mặt trước & sau */}
+                  <div className="pt-1 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-semibold text-slate-700">
+                        {i18n.language?.startsWith('en')
+                          ? 'ID Card Photos (Front & Back)'
+                          : 'Ảnh CCCD (Mặt trước & Mặt sau)'}{' '}
+                        <span className="text-red-500">*</span>
+                      </label>
+                      <span
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                          idCardImages.length >= 2
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}
+                      >
+                        {idCardImages.length}/2+ {i18n.language?.startsWith('en') ? 'photos' : 'ảnh'}
+                      </span>
+                    </div>
+
+                    <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 hover:border-teal-500 bg-slate-50/70 hover:bg-teal-50/40 rounded-xl cursor-pointer transition text-xs font-medium text-slate-600">
+                      {uploadingIdCard ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
+                          <span>{i18n.language?.startsWith('en') ? 'Uploading ID card...' : 'Đang tải ảnh CCCD...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4 text-teal-600" />
+                          <span>
+                            {i18n.language?.startsWith('en')
+                              ? 'Click to upload ID card photos (front & back)'
+                              : 'Chọn ảnh CCCD mặt trước & mặt sau (JPG, PNG)'}
+                          </span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={uploadingIdCard}
+                        onChange={handleUploadIdCardImages}
+                        className="hidden"
+                      />
+                    </label>
+
+                    {idCardImages.length > 0 && (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {idCardImages.map((url, idx) => (
+                          <div key={url + idx} className="relative group rounded-xl overflow-hidden border border-slate-200 aspect-video bg-slate-100">
+                            <img src={url} alt={`CCCD ${idx + 1}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveIdCardImage(idx)}
+                              className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/70 hover:bg-red-600 text-white flex items-center justify-center transition"
+                              title="Xóa ảnh"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="p-6 sm:px-8 space-y-4">
@@ -684,6 +842,71 @@ const CreateReservationPage = () => {
                         {t('createReservation.vehicleSection.plateHint')}
                       </p>
                     </div>
+                  </div>
+
+                  {/* Upload hình ảnh xe (tối thiểu 3 tấm) */}
+                  <div className="pt-2 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-semibold text-slate-700">
+                        {i18n.language?.startsWith('en')
+                          ? 'Vehicle Photos (Minimum 3 photos)'
+                          : 'Hình ảnh phương tiện (Ít nhất 3 ảnh)'}{' '}
+                        <span className="text-red-500">*</span>
+                      </label>
+                      <span
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                          vehicleImages.length >= 3
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}
+                      >
+                        {vehicleImages.length}/3+ {i18n.language?.startsWith('en') ? 'photos' : 'ảnh'}
+                      </span>
+                    </div>
+
+                    <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 hover:border-teal-500 bg-slate-50/70 hover:bg-teal-50/40 rounded-xl cursor-pointer transition text-xs font-medium text-slate-600">
+                      {uploadingVehicle ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
+                          <span>{i18n.language?.startsWith('en') ? 'Uploading vehicle photos...' : 'Đang tải ảnh xe...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <ImageIcon className="w-4 h-4 text-teal-600" />
+                          <span>
+                            {i18n.language?.startsWith('en')
+                              ? 'Click to upload at least 3 vehicle photos (front, rear, side...)'
+                              : 'Chọn ít nhất 3 ảnh xe (góc trước, sau, hông xe...)'}
+                          </span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={uploadingVehicle}
+                        onChange={handleUploadVehicleImages}
+                        className="hidden"
+                      />
+                    </label>
+
+                    {vehicleImages.length > 0 && (
+                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+                        {vehicleImages.map((url, idx) => (
+                          <div key={url + idx} className="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100">
+                            <img src={url} alt={`Vehicle ${idx + 1}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveVehicleImage(idx)}
+                              className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/70 hover:bg-red-600 text-white flex items-center justify-center transition"
+                              title="Xóa ảnh"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 

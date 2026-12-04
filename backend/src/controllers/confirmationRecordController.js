@@ -1,6 +1,25 @@
 const confirmationRecordService = require('../services/confirmationRecordService');
 
 class ConfirmationRecordController {
+  async sendCreateContractOtp(req, res, next) {
+    try {
+      const providerId = req.user.userId;
+      const { reservation_id } = req.body;
+      const data = await confirmationRecordService.sendCreateContractOtp({
+        providerId,
+        reservationId: reservation_id
+      });
+
+      return res.status(200).json({
+        status: 'success',
+        message: `Đã gửi mã OTP xác nhận tới email ${data.email}!`,
+        data
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async createConfirmationRecord(req, res, next) {
     try {
       const providerId = req.user.userId;
@@ -15,7 +34,8 @@ class ConfirmationRecordController {
         license_plate,
         customer_address,
         customer_id_card,
-        terms
+        terms,
+        otp_code
       } = req.body;
 
       const result = await confirmationRecordService.createConfirmationRecord({
@@ -30,7 +50,8 @@ class ConfirmationRecordController {
         licensePlate: license_plate,
         customerAddress: customer_address,
         customerIdCard: customer_id_card,
-        terms
+        terms,
+        otpCode: otp_code
       });
 
       const record = result.confirmationRecord || result;
@@ -97,15 +118,35 @@ class ConfirmationRecordController {
     }
   }
 
+  async sendSignContractOtp(req, res, next) {
+    try {
+      const { id } = req.params;
+      const customerId = req.user.userId;
+      const data = await confirmationRecordService.sendSignContractOtp({
+        recordId: id,
+        customerId
+      });
+
+      return res.status(200).json({
+        status: 'success',
+        message: `Đã gửi mã OTP xác nhận tới email ${data.email}!`,
+        data
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async acceptConfirmationRecord(req, res, next) {
     try {
       const { id } = req.params;
       const customerId = req.user.userId;
-      const { customer_address, customer_id_card } = req.body;
+      const { customer_address, customer_id_card, otp_code } = req.body;
 
       const record = await confirmationRecordService.acceptConfirmationRecord(id, customerId, {
         customerAddress: customer_address,
-        customerIdCard: customer_id_card
+        customerIdCard: customer_id_card,
+        otpCode: otp_code
       });
 
       return res.status(200).json({
