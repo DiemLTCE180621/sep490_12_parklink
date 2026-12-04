@@ -20,6 +20,27 @@
   },
   "surveyAction": "Inspection Report",
   "surveyActionTitle": "Open on-site inspection report page",
+  "reject": {
+    "action": "Reject facility",
+    "reason": "Reason for rejection (required, up to 1,000 characters)",
+    "reasonLabel": "Reason for rejection",
+    "confirm": "Confirm rejection",
+    "cancel": "Cancel",
+    "submitting": "Submitting...",
+    "success": "Facility rejected and reason saved.",
+    "error": "Unable to reject the facility. Please try again."
+  },
+  "idCard": {
+    "title": "Parking provider's citizen ID",
+    "number": "Citizen ID number",
+    "image": "Front of the citizen ID card",
+    "hint": "Enter the 12-digit citizen ID number used to identify Party A in the parking rental contract.",
+    "required": "Enter all 12 digits and attach a photo of the front of the citizen ID card.",
+    "invalidImage": "Choose a JPG, PNG, or WebP image up to 5 MB.",
+    "viewImage": "View ID card photo",
+    "loadingImage": "Loading photo...",
+    "viewError": "Unable to load the ID card photo. Please try again."
+  },
   "pagination": {
     "info": "Page {{current}} / {{total}} (Total {{count}} facilities)",
     "prev": "Previous",

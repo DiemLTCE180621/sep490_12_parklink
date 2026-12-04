@@ -1,5 +1,16 @@
 const prisma = require("../config/prisma");
 
+async function updateRegistrationFacility(tx, options) {
+  try {
+    return await tx.facility.update(options);
+  } catch (error) {
+    if (error.code === "P2025") {
+      throw Object.assign(new Error("Hồ sơ đã thay đổi. Vui lòng tải lại và thử lại."), { status: 409 });
+    }
+    throw error;
+  }
+}
+
 /**
  * Repository thao tác trực tiếp với bảng Facility trong Database
  */
@@ -21,11 +32,14 @@ class FacilityRepository {
    * Lấy danh sách các bãi đỗ xe đang chờ duyệt HOẶC đang chuẩn bị
    * (kèm thông tin Provider và Hình ảnh)
    */
-  async findPendingFacilities() {
+  async findPendingFacilities(includeRejected = false) {
+    const statuses = ["PENDING_REVIEW", "PREPARING", "INSPECTED"];
+    if (includeRejected) statuses.push("REJECTED");
+
     return await prisma.facility.findMany({
       where: {
         verification_status: {
-          in: ["PENDING_REVIEW", "PREPARING", "INSPECTED"],
+          in: statuses,
         },
       },
       include: {
@@ -88,6 +102,39 @@ class FacilityRepository {
     });
   }
 
+  async findRegistrationReview(facilityId, inspectorId = null) {
+    const [review] = await prisma.$queryRaw`
+      SELECT "inspection_rejection_reason" AS "rejection_reason",
+             "inspection_id_card_number" AS "id_card_number"
+      FROM "facilities"
+      WHERE "id" = ${facilityId}
+        AND (${inspectorId}::integer IS NULL OR "assigned_inspector_id" = ${inspectorId})
+        AND ("inspection_rejection_reason" IS NOT NULL OR "inspection_id_card_number" IS NOT NULL)
+    `;
+    return review ?? null;
+  }
+
+  async findRegistrationIdCardNumber(facilityId) {
+    const [review] = await prisma.$queryRaw`
+      SELECT "inspection_id_card_number" AS "id_card_number"
+      FROM "facilities"
+      WHERE "id" = ${facilityId}
+    `;
+    return review?.id_card_number ?? null;
+  }
+
+  async findRegistrationIdCardImage(facilityId, inspectorId = null) {
+    const [image] = await prisma.$queryRaw`
+      SELECT "inspection_id_card_image" AS "id_card_image",
+             "inspection_id_card_type" AS "id_card_type"
+      FROM "facilities"
+      WHERE "id" = ${facilityId}
+        AND (${inspectorId}::integer IS NULL OR "assigned_inspector_id" = ${inspectorId})
+        AND "inspection_id_card_image" IS NOT NULL
+    `;
+    return image ?? null;
+  }
+
   /**
    * Lấy facility theo provider_id
    */
@@ -123,8 +170,8 @@ class FacilityRepository {
         updateData.assigned_inspector_id = inspectorId;
       }
 
-      const facility = await tx.facility.update({
-        where: { id: facilityId },
+      const facility = await updateRegistrationFacility(tx, {
+        where: { id: facilityId, verification_status: "PENDING_REVIEW" },
         data: updateData,
         include: {
           provider: true,
@@ -172,8 +219,8 @@ class FacilityRepository {
    */
   async assignInspector(facilityId, inspectorId) {
     return await prisma.$transaction(async (tx) => {
-      const facility = await tx.facility.update({
-        where: { id: facilityId },
+      const facility = await updateRegistrationFacility(tx, {
+        where: { id: facilityId, verification_status: { in: ["PENDING_REVIEW", "PREPARING"] } },
         data: {
           assigned_inspector_id: inspectorId,
           verification_status: "PREPARING",
@@ -214,8 +261,8 @@ class FacilityRepository {
    */
   async approveFacility(facilityId, providerId) {
     return await prisma.$transaction(async (tx) => {
-      const facility = await tx.facility.update({
-        where: { id: facilityId },
+      const facility = await updateRegistrationFacility(tx, {
+        where: { id: facilityId, verification_status: "INSPECTED" },
         data: {
           verification_status: "APPROVED",
           visibility_status: "HIDDEN", // Ẩn đến khi Provider thanh toán
@@ -289,15 +336,15 @@ class FacilityRepository {
   /**
    * Nhân viên khảo sát thực địa gửi hình ảnh, số chỗ và vị trí thực tế
    * @param {number} facilityId
-   * @param {{capacity: number, images: string[], address: string, latitude: number, longitude: number}} inspection
    */
-  async inspectFacility(facilityId, { capacity, images, address, latitude, longitude }) {
+  async inspectFacility(facilityId, inspectorId, inspection) {
+    const { capacity, images, address, latitude, longitude, idCardNumber, idCardImage, idCardType } = inspection;
     return await prisma.$transaction(async (tx) => {
-      const facility = await tx.facility.update({
-        where: { id: facilityId },
+      const facility = await updateRegistrationFacility(tx, {
+        where: { id: facilityId, verification_status: "PREPARING", assigned_inspector_id: inspectorId },
         data: {
-          capacity: parseInt(capacity, 10),
-          available_slots: parseInt(capacity, 10),
+          capacity,
+          available_slots: capacity,
           address,
           latitude,
           longitude,
@@ -305,15 +352,21 @@ class FacilityRepository {
         },
       });
 
-      if (images && images.length > 0) {
-        await tx.facility_Image.createMany({
-          data: images.map((url, idx) => ({
-            facility_id: facilityId,
-            image_url: url,
-            is_primary: idx === 0,
-          })),
-        });
-      }
+      await tx.facility_Image.createMany({
+        data: images.map((url, idx) => ({
+          facility_id: facilityId,
+          image_url: url,
+          is_primary: idx === 0,
+        })),
+      });
+
+      await tx.$executeRaw`
+        UPDATE "facilities"
+        SET "inspection_id_card_number" = ${idCardNumber},
+            "inspection_id_card_image" = ${idCardImage},
+            "inspection_id_card_type" = ${idCardType}
+        WHERE "id" = ${facilityId}
+      `;
 
       return facility;
     });
@@ -360,32 +413,35 @@ class FacilityRepository {
   /**
    * Cập nhật trạng thái từ chối Bãi đỗ xe thành REJECTED (dùng Transaction)
    * Kèm theo việc tạo Notification ghi nhận lý do từ chối
-   * @param {number} facilityId - ID của bãi đỗ xe
-   * @param {number} providerId - ID của chủ bãi (User)
-   * @param {string} reason - Lý do từ chối
    */
-  async rejectFacility(
-    facilityId,
-    providerId,
-    reason = "Hồ sơ bãi đỗ xe không đạt yêu cầu của ParkLink.",
-  ) {
+  async rejectFacility({ id, verification_status, provider_id }, reason, inspectorId) {
     return await prisma.$transaction(async (tx) => {
-      const facility = await tx.facility.update({
-        where: { id: facilityId },
+      const facility = await updateRegistrationFacility(tx, {
+        where: {
+          id,
+          verification_status,
+          ...(inspectorId && { assigned_inspector_id: inspectorId }),
+        },
         data: {
           verification_status: "REJECTED",
           visibility_status: "HIDDEN",
         },
       });
 
+      await tx.$executeRaw`
+        UPDATE "facilities"
+        SET "inspection_rejection_reason" = ${reason}
+        WHERE "id" = ${id}
+      `;
+
       await tx.user.update({
-        where: { id: providerId },
+        where: { id: provider_id },
         data: { status: "REJECTED" },
       });
 
       await tx.notification.create({
         data: {
-          user_id: providerId,
+          user_id: provider_id,
           title: "Đăng ký bãi đỗ xe bị từ chối",
           content: `Yêu cầu đăng ký cơ sở "${facility.name}" của bạn đã bị từ chối. Lý do: ${reason}`,
           type: "SYSTEM",

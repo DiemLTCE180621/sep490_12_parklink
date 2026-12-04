@@ -3,8 +3,7 @@ const router = express.Router();
 const webhookController = require('../controllers/webhookController');
 
 /**
- * Endpoint nhận Webhook từ SePay / Casso
- * (Không cần Authentication vì ngân hàng gọi vào đây)
+ * Endpoint nhận Webhook từ SePay
  */
 router.post('/sepay', webhookController.handlePaymentWebhook);
 

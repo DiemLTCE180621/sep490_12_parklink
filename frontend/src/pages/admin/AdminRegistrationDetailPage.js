@@ -31,13 +31,14 @@ import adminService from '../../services/adminService';
 import inspectorService from '../../services/inspectorService';
 import uploadService from '../../services/uploadService';
 import AssignInspectorModal from '../../components/admin/AssignInspectorModal';
+import RejectInspectionModal from '../../components/admin/RejectInspectionModal';
 import FacilityLocationPicker from '../../components/common/FacilityLocationPicker';
 import Toast from '../../components/common/Toast';
 
 const AdminRegistrationDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t, i18n } = useTranslation(['admin', 'common']);
+  const { t, i18n } = useTranslation(['admin', 'common', 'inspector']);
   const { user } = useAuth();
   const isInspector = user?.role?.name === 'FIELD_INSPECTOR';
 
@@ -50,6 +51,11 @@ const AdminRegistrationDetailPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [idCardNumber, setIdCardNumber] = useState('');
+  const [idCardFile, setIdCardFile] = useState(null);
+  const [savedIdCardImage, setSavedIdCardImage] = useState(null);
+  const [idCardPreview, setIdCardPreview] = useState('');
+  const [isLoadingIdCard, setIsLoadingIdCard] = useState(false);
 
   const handleOpenAssignModal = (type = 'PREPARE') => {
     setActionModal({ type });
@@ -112,6 +118,44 @@ const AdminRegistrationDetailPage = () => {
     fetchDetail();
   }, [fetchDetail]);
 
+  useEffect(() => {
+    setSavedIdCardImage(null);
+    setIdCardFile(null);
+    setIdCardNumber('');
+  }, [id]);
+
+  useEffect(() => {
+    const image = idCardFile || (savedIdCardImage?.facilityId === id && savedIdCardImage.blob);
+    const url = image ? URL.createObjectURL(image) : '';
+    setIdCardPreview(url);
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, idCardFile, savedIdCardImage]);
+
+  const handleIdCardFileSelect = (event) => {
+    const file = event.target.files[0];
+    if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+      setIdCardFile(null);
+      event.target.value = '';
+      showToast('error', t('inspector:idCard.invalidImage'));
+      return;
+    }
+    setIdCardFile(file || null);
+  };
+
+  const handleViewIdCard = async () => {
+    setIsLoadingIdCard(true);
+    try {
+      const blob = await inspectorService.getIdCardImage(id, isInspector);
+      setSavedIdCardImage({ facilityId: id, blob });
+    } catch {
+      showToast('error', t('inspector:idCard.viewError'));
+    } finally {
+      setIsLoadingIdCard(false);
+    }
+  };
+
   const handleFileSelect = (key, file) => {
     if (!file) return;
     setUploadedFiles((prev) => ({ ...prev, [key]: file }));
@@ -167,6 +211,10 @@ const AdminRegistrationDetailPage = () => {
       showToast('error', t('admin:registrationDetail.surveyReport.locationRequired', 'Vui lòng xác định vị trí thực tế trên bản đồ!'));
       return;
     }
+    if (!/^\d{12}$/.test(idCardNumber) || !idCardFile) {
+      showToast('error', t('inspector:idCard.required'));
+      return;
+    }
 
     try {
       setIsSubmitting(true);
@@ -190,8 +238,12 @@ const AdminRegistrationDetailPage = () => {
         address: actualLocation.address.trim(),
         latitude: Number(actualLocation.latitude),
         longitude: Number(actualLocation.longitude),
+        idCardNumber,
+        idCardImage: idCardFile,
       });
 
+      setIdCardFile(null);
+      setIdCardNumber('');
       showToast('success', t('admin:registrationDetail.alerts.reportSuccess', 'Gửi báo cáo khảo sát thực địa thành công! Đã cập nhật dữ liệu cơ sở.'));
       await fetchDetail();
     } catch (err) {
@@ -411,12 +463,22 @@ const AdminRegistrationDetailPage = () => {
               {isInspector ? (
                 <>
                   {isPreparing && (
-                    <button
-                      onClick={scrollToReportForm}
-                      className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Wrench className="w-3.5 h-3.5" /> {t('admin:registrationDetail.actions.fillReport', 'Điền Báo Cáo Thực Địa')}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => setActionModal({ type: 'REJECT_INSPECTION' })}
+                        className="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        <XCircle className="w-3.5 h-3.5" /> {t('inspector:reject.action')}
+                      </button>
+                      <button
+                        onClick={scrollToReportForm}
+                        className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Wrench className="w-3.5 h-3.5" /> {t('admin:registrationDetail.actions.fillReport', 'Điền Báo Cáo Thực Địa')}
+                      </button>
+                    </>
                   )}
                   {isInspected && (
                     <span className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 flex items-center gap-1.5">
@@ -617,6 +679,29 @@ const AdminRegistrationDetailPage = () => {
               )}
             </div>
 
+            {facility.registration_review?.rejection_reason && (
+              <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+                <h3 className="font-bold">{t('inspector:reject.reasonLabel')}</h3>
+                <p className="whitespace-pre-wrap break-words">{facility.registration_review.rejection_reason}</p>
+              </div>
+            )}
+
+            {facility.registration_review?.id_card_number && (
+              <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+                <h3 className="text-base font-bold text-slate-900">{t('inspector:idCard.title')}</h3>
+                <p className="text-sm text-slate-700">
+                  {t('inspector:idCard.number')} <strong>{facility.registration_review.id_card_number}</strong>
+                </p>
+                {savedIdCardImage?.facilityId === id && idCardPreview ? (
+                  <img src={idCardPreview} alt={t('inspector:idCard.image')} className="max-h-72 max-w-full rounded-xl object-contain" />
+                ) : (
+                  <button type="button" onClick={handleViewIdCard} disabled={isLoadingIdCard} className="rounded-xl bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50">
+                    {t(isLoadingIdCard ? 'inspector:idCard.loadingImage' : 'inspector:idCard.viewImage')}
+                  </button>
+                )}
+              </section>
+            )}
+
             {isInspector && isPreparing && (
               <div
                 id="inspection-report-form"
@@ -799,6 +884,41 @@ const AdminRegistrationDetailPage = () => {
                     </div>
                   </div>
 
+                  <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4">
+                    <legend className="px-1 text-sm font-bold text-slate-800">{t('inspector:idCard.title')}</legend>
+                    <p className="text-xs text-slate-600">{t('inspector:idCard.hint')}</p>
+                    <div>
+                      <label htmlFor="inspection-id-card-number" className="block text-xs font-bold text-slate-700">
+                        {t('inspector:idCard.number')} <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="inspection-id-card-number"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]{12}"
+                        maxLength={12}
+                        value={idCardNumber}
+                        onChange={(event) => setIdCardNumber(event.target.value.replace(/\D/g, ''))}
+                        required
+                        className="mt-1 w-full max-w-sm rounded-xl border border-slate-200 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="inspection-id-card-image" className="block text-xs font-bold text-slate-700">
+                        {t('inspector:idCard.image')} <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="inspection-id-card-image"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleIdCardFileSelect}
+                        required
+                        className="mt-1 block w-full text-xs text-slate-700 file:mr-2 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-2 file:font-bold file:text-teal-800"
+                      />
+                      {idCardFile && idCardPreview && <img src={idCardPreview} alt={t('inspector:idCard.image')} className="mt-2 max-h-40 max-w-full rounded-lg object-contain" />}
+                    </div>
+                  </fieldset>
+
                   <div className="pt-2 flex justify-end">
                     <button
                       type="submit"
@@ -808,6 +928,8 @@ const AdminRegistrationDetailPage = () => {
                         !uploadedFiles.area ||
                         !uploadedFiles.gate ||
                         !uploadedFiles.other ||
+                        !/^\d{12}$/.test(idCardNumber) ||
+                        !idCardFile ||
                         !capacity ||
                         !actualLocation.address.trim() ||
                         actualLocation.latitude === '' ||
@@ -1180,6 +1302,18 @@ const AdminRegistrationDetailPage = () => {
         }}
       />
 
+      {actionModal?.type === 'REJECT_INSPECTION' && (
+        <RejectInspectionModal
+          facility={facility}
+          onClose={() => setActionModal(null)}
+          onRejected={() => {
+            setActionModal(null);
+            showToast('success', t('inspector:reject.success'));
+            fetchDetail();
+          }}
+        />
+      )}
+
       {actionModal && (actionModal.type === 'FINALIZE' || actionModal.type === 'REJECT') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl p-5 md:p-6 max-w-lg w-full shadow-xl my-auto">
@@ -1254,6 +1388,7 @@ const AdminRegistrationDetailPage = () => {
                 </div>
                 <textarea
                   value={rejectReason}
+                  maxLength={1000}
                   onChange={(e) => setRejectReason(e.target.value)}
                   placeholder={t('admin:registrations.confirm.reasonPlaceholder', 'Nhập lý do chi tiết...')}
                   className="w-full p-2.5 border border-slate-200 rounded-xl mb-4 focus:outline-none focus:ring-2 focus:ring-rose-500 resize-none h-20 text-xs"

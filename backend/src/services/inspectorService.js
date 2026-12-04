@@ -1,4 +1,5 @@
 const facilityRepository = require("../repositories/facilityRepository");
+const facilityRegistrationService = require("./facilityRegistrationService");
 
 class InspectorService {
   /**
@@ -15,47 +16,43 @@ class InspectorService {
    * @param {number} facilityId
    * @param {number|null} inspectorId - ID của nhân viên đang đăng nhập
    */
-  async getFacilityDetails(facilityId, inspectorId = null) {
+  async getFacilityDetails(facilityId, inspectorId, includeRegistrationReview = true) {
     const facility = await facilityRepository.findById(facilityId);
     if (!facility) {
       throw Object.assign(new Error("Bãi đỗ xe không tồn tại!"), { status: 404 });
     }
     // Chỉ nhân viên được phân công mới có quyền xem chi tiết hồ sơ khảo sát
-    if (inspectorId && facility.assigned_inspector_id && facility.assigned_inspector_id !== inspectorId) {
+    if (!inspectorId || facility.assigned_inspector_id !== inspectorId) {
       throw Object.assign(
-        new Error("Bạn không có quyền truy cập cơ sở này vì đã được phân công cho nhân viên khác!"),
+        new Error("Bạn chỉ có quyền truy cập cơ sở được phân công cho mình."),
         { status: 403 }
       );
     }
     if (facility.provider) {
-      delete facility.provider.password;
+      delete facility.provider.password_hash;
+    }
+    if (includeRegistrationReview) {
+      facility.registration_review = await facilityRepository.findRegistrationReview(facilityId, inspectorId);
     }
     return facility;
   }
 
-  /**
-   * Nhân viên khảo sát gửi kết quả khảo sát (sức chứa, ảnh và vị trí thực tế)
-   * @param {number} facilityId
-   * @param {{capacity: number, images: string[], address: string, latitude: number, longitude: number}} inspection
-   * @param {number|null} inspectorId - ID của nhân viên đang đăng nhập
-   */
-  async submitInspection(facilityId, inspection, inspectorId = null) {
-    const facility = await facilityRepository.findById(facilityId);
-    if (!facility) {
-      throw Object.assign(new Error("Bãi đỗ xe không tồn tại!"), { status: 404 });
-    }
+  async getPendingAssignment(facilityId, inspectorId) {
+    const facility = await this.getFacilityDetails(facilityId, inspectorId, false);
     if (facility.verification_status !== "PREPARING") {
-      throw Object.assign(new Error("Bãi đỗ xe không ở trạng thái chờ khảo sát!"), { status: 400 });
+      throw Object.assign(new Error("Bãi đỗ xe không còn ở trạng thái chờ khảo sát."), { status: 409 });
     }
-    // Chỉ nhân viên được phân công mới có quyền gửi báo cáo khảo sát
-    if (inspectorId && facility.assigned_inspector_id && facility.assigned_inspector_id !== inspectorId) {
-      throw Object.assign(
-        new Error("Bạn không có quyền gửi báo cáo khảo sát cho cơ sở này vì đã được phân công cho nhân viên khác!"),
-        { status: 403 }
-      );
-    }
-    
-    return await facilityRepository.inspectFacility(facilityId, inspection);
+    return facility;
+  }
+
+  async submitInspection(facilityId, inspection, inspectorId) {
+    await this.getPendingAssignment(facilityId, inspectorId);
+    return facilityRepository.inspectFacility(facilityId, inspectorId, inspection);
+  }
+
+  async rejectInspection(facilityId, reason, inspectorId) {
+    const facility = await this.getPendingAssignment(facilityId, inspectorId);
+    return facilityRegistrationService.rejectRegistration(facility, reason, inspectorId);
   }
 }
 

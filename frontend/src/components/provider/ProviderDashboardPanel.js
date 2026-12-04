@@ -31,7 +31,7 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  
+
   const fetchFacilityData = useCallback(async () => {
     try {
       setLoading(true);
@@ -167,7 +167,7 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
         } catch (error) {
           console.error("Lỗi khi kiểm tra trạng thái thanh toán:", error);
         }
-      }, 5000); 
+      }, 5000);
     }
     return () => {
       if (intervalId) clearInterval(intervalId);
@@ -601,7 +601,7 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
         </div>
       </div>
 
-      {}
+      { }
       {selectedImagePreview && (
         <div
           className="fixed inset-0 !m-0 z-[120] bg-gray-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
@@ -627,7 +627,7 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
         </div>
       )}
 
-      {}
+      { }
       {paymentSuccess && (
         <div className="fixed inset-0 !m-0 z-[100] flex items-center justify-center bg-gray-900/80 backdrop-blur-sm px-4 transition-opacity">
           <div className="bg-white p-8 max-w-md w-full text-center shadow-2xl rounded-xl border border-gray-200">
@@ -672,12 +672,12 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
               </button>
             </div>
 
-            {}
+            { }
             <form onSubmit={handleUpdateFacility} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-                {}
+                { }
                 <div className="space-y-4">
-                  {}
+                  { }
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="p-3 bg-gray-50 border border-gray-200/80 rounded-xl text-xs">
                       <div className="flex items-center justify-between text-gray-500 font-bold mb-1">
@@ -903,7 +903,7 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
                 </div>
               </div>
 
-              {}
+              { }
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
                 <button
                   type="button"

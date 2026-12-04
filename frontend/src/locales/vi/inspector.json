@@ -20,6 +20,27 @@
   },
   "surveyAction": "Báo cáo thực địa",
   "surveyActionTitle": "Vào trang báo cáo kết quả khảo sát thực tế",
+  "reject": {
+    "action": "Từ chối cơ sở",
+    "reason": "Lý do từ chối (bắt buộc, tối đa 1000 ký tự)",
+    "reasonLabel": "Lý do từ chối",
+    "confirm": "Xác nhận từ chối",
+    "cancel": "Hủy",
+    "submitting": "Đang xử lý...",
+    "success": "Đã từ chối cơ sở và lưu lý do.",
+    "error": "Không thể từ chối cơ sở. Vui lòng thử lại."
+  },
+  "idCard": {
+    "title": "CCCD chủ bãi",
+    "number": "Số CCCD",
+    "image": "Ảnh mặt trước CCCD",
+    "hint": "Số CCCD gồm 12 chữ số và được dùng cho thông tin Bên A trên hợp đồng thuê bãi.",
+    "required": "Vui lòng nhập đủ 12 chữ số và đính kèm ảnh mặt trước CCCD.",
+    "invalidImage": "Vui lòng chọn ảnh JPG, PNG hoặc WebP có dung lượng tối đa 5 MB.",
+    "viewImage": "Xem ảnh CCCD",
+    "loadingImage": "Đang tải ảnh...",
+    "viewError": "Không thể tải ảnh CCCD. Vui lòng thử lại."
+  },
   "pagination": {
     "info": "Trang {{current}} / {{total}} (Tổng {{count}} cơ sở)",
     "prev": "Trước",

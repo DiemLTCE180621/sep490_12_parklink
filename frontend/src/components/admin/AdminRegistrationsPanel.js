@@ -61,7 +61,7 @@ const AdminRegistrationsPanel = () => {
     try {
       setLoading(true);
       setError('');
-      const res = await adminService.getPendingRegistrations();
+      const res = await adminService.getPendingRegistrations(true);
       if (res && res.status === 'success') {
         setRegistrations(res.data || []);
       } else if (Array.isArray(res)) {
@@ -279,6 +279,7 @@ const AdminRegistrationsPanel = () => {
             <option value="PENDING_REVIEW">{t('admin:registrations.tabs.pendingReview')}</option>
             <option value="PREPARING">{t('admin:registrations.tabs.preparing')}</option>
             <option value="INSPECTED">{t('admin:registrations.tabs.inspected')}</option>
+            <option value="REJECTED">{t('admin:registrations.tabs.rejected')}</option>
           </select>
 
           <button
@@ -623,6 +624,7 @@ const AdminRegistrationsPanel = () => {
                   </button>
                 </div>
                 <textarea
+                  maxLength={1000}
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
                   placeholder={t('admin:registrations.confirm.reasonPlaceholder')}
