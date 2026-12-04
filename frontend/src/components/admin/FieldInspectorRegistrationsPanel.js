@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import StatusBadge from '../common/StatusBadge';
+import Toast from '../common/Toast';
+import RejectInspectionModal from './RejectInspectionModal';
 import inspectorService from '../../services/inspectorService';
 import {
   Wrench,
@@ -16,7 +18,8 @@ import {
   ChevronRight,
   CheckCircle,
   AlertCircle,
-  Car
+  Car,
+  XCircle
 } from 'lucide-react';
 
 const FieldInspectorRegistrationsPanel = () => {
@@ -28,6 +31,8 @@ const FieldInspectorRegistrationsPanel = () => {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [facilityToReject, setFacilityToReject] = useState(null);
+  const [rejectionNotice, setRejectionNotice] = useState('');
   const itemsPerPage = 10;
 
   const fetchRegistrations = useCallback(async () => {
@@ -76,6 +81,13 @@ const FieldInspectorRegistrationsPanel = () => {
     setSearch('');
     setCurrentPage(1);
     fetchRegistrations();
+  };
+
+  const handleRejected = (id) => {
+    setRegistrations((previous) => previous.filter((facility) => facility.id !== id));
+    setCurrentPage((page) => Math.min(page, Math.max(1, Math.ceil((filteredRegistrations.length - 1) / itemsPerPage))));
+    setFacilityToReject(null);
+    setRejectionNotice(t('reject.success'));
   };
 
   return (
@@ -215,6 +227,13 @@ const FieldInspectorRegistrationsPanel = () => {
 
                   <td className="py-3.5 px-4 text-right whitespace-nowrap">
                     <button
+                      type="button"
+                      onClick={() => setFacilityToReject(facility)}
+                      className="mr-2 inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                    >
+                      <XCircle className="w-3.5 h-3.5" /> {t('reject.action')}
+                    </button>
+                    <button
                       onClick={() => navigate(`/inspector/registrations/${facility.id}`)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neighbor-600 hover:bg-neighbor-700 text-white text-xs font-bold rounded-lg shadow-sm transition"
                       title={t('surveyActionTitle')}
@@ -256,6 +275,10 @@ const FieldInspectorRegistrationsPanel = () => {
           </div>
         </div>
       )}
+      {facilityToReject && (
+        <RejectInspectionModal facility={facilityToReject} onClose={() => setFacilityToReject(null)} onRejected={handleRejected} />
+      )}
+      {rejectionNotice && <Toast message={rejectionNotice} onClose={() => setRejectionNotice('')} />}
     </div>
   );
 };

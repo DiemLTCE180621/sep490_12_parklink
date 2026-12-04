@@ -1,4 +1,5 @@
 const facilityRepository = require("../repositories/facilityRepository");
+const facilityRegistrationService = require("./facilityRegistrationService");
 const adminDashboardRepository = require("../repositories/adminDashboardRepository");
 const userRepository = require("../repositories/userRepository");
 const roleRepository = require("../repositories/roleRepository");
@@ -21,8 +22,8 @@ class AdminService {
   /**
    * Lấy cơ sở chờ duyệt và đang chuẩn bị
    */
-  async getPendingRegistrations() {
-    return await facilityRepository.findPendingFacilities();
+  async getPendingRegistrations(includeRejected) {
+    return await facilityRepository.findPendingFacilities(includeRejected);
   }
 
   /**
@@ -37,8 +38,9 @@ class AdminService {
       });
     }
     if (facility.provider) {
-      delete facility.provider.password;
+      delete facility.provider.password_hash;
     }
+    facility.registration_review = await facilityRepository.findRegistrationReview(facilityId);
     return facility;
   }
 
@@ -220,7 +222,7 @@ class AdminService {
         status: 404,
       });
     if (
-      !["PENDING_REVIEW", "PREPARING"].includes(facility.verification_status)
+      !["PENDING_REVIEW", "PREPARING", "INSPECTED"].includes(facility.verification_status)
     ) {
       throw Object.assign(
         new Error("Bãi đỗ xe không ở trạng thái có thể từ chối!"),
@@ -228,23 +230,7 @@ class AdminService {
       );
     }
 
-    const rejectReason =
-      reason || "Hồ sơ bãi đỗ xe không đạt yêu cầu của ParkLink.";
-    const updatedFacility = await facilityRepository.rejectFacility(
-      facilityId,
-      facility.provider_id,
-      rejectReason,
-    );
-
-    // Gửi mail từ chối kèm lý do
-    await emailService.sendFacilityRejectedEmail({
-      toEmail: facility.provider.email,
-      fullName: facility.provider.full_name,
-      facilityName: facility.name,
-      reason: rejectReason,
-    });
-
-    return updatedFacility;
+    return facilityRegistrationService.rejectRegistration(facility, reason);
   }
 
   /**

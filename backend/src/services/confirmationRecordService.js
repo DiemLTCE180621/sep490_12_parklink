@@ -235,6 +235,7 @@ class ConfirmationRecordService {
     }
 
     const contractCode = `HD-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const providerIdCard = await facilityRepository.findRegistrationIdCardNumber(reservation.facility.id);
     const { brand: fallbackBrand, plate: fallbackPlate, idCard: fallbackIdCard, address: fallbackAddress } =
       this.extractVehicleMetadata(reservation.vehicle_info);
 
@@ -251,6 +252,7 @@ class ConfirmationRecordService {
         facility_address: reservation.facility?.address,
         provider_id: reservation.facility?.provider?.id || reservation.facility?.provider_id || parseInt(providerId, 10),
         provider_name: reservation.facility?.provider?.full_name || 'Chủ cơ sở bãi xe',
+        provider_id_card: providerIdCard,
         provider_phone: reservation.facility?.provider?.phone_number || 'Chưa cập nhật',
         provider_email: reservation.facility?.provider?.email || ''
       },
@@ -1104,6 +1106,7 @@ class ConfirmationRecordService {
       const oldVeh = snapshot.vehicle_info || {};
       const oldCust = snapshot.customer_info || {};
       const oldOwner = snapshot.owner_info || {};
+      const providerIdCard = await facilityRepository.findRegistrationIdCardNumber(record.reservation.facility_id);
       const oldRental = snapshot.rental_info || {};
       const oldTerms = snapshot.terms_and_conditions || {};
 
@@ -1144,6 +1147,7 @@ class ConfirmationRecordService {
         },
         owner_info: {
           ...oldOwner,
+          provider_id_card: providerIdCard ?? oldOwner.provider_id_card ?? null,
           facility_id: record.reservation?.facility?.id || oldOwner.facility_id,
           facility_name: record.reservation?.facility?.name || oldOwner.facility_name,
           facility_address: record.reservation?.facility?.address || oldOwner.facility_address

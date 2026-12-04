@@ -271,6 +271,7 @@ const ContractDetailModal = ({ contractId, isOpen, onClose, onRefresh }) => {
                     <p className="font-bold uppercase text-black">1. BÊN A (BÊN NHẬN GỬI GIỮ XE Ô TÔ):</p>
                     <p className="pl-4">- Cơ sở bãi đỗ xe: <strong>{ownerInfo.facility_name || contract.reservation?.facility?.name}</strong></p>
                     <p className="pl-4">- Đại diện bởi: <strong>Ông (Bà) {ownerInfo.provider_name || contract.reservation?.facility?.provider?.full_name}</strong></p>
+                    {ownerInfo.provider_id_card && <p className="pl-4">- Số CCCD: <strong>{ownerInfo.provider_id_card}</strong></p>}
                     <p className="pl-4">- Địa chỉ bãi xe: {ownerInfo.facility_address || contract.reservation?.facility?.address}</p>
                     <p className="pl-4">- Điện thoại liên hệ: {ownerInfo.provider_phone || contract.reservation?.facility?.provider?.phone_number || 'Chưa cập nhật'}</p>
                     {ownerInfo.provider_email && (

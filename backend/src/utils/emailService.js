@@ -228,21 +228,25 @@ class EmailService {
    * @param {string} params.reason - Lý do từ chối
    */
   async sendFacilityRejectedEmail({ toEmail, fullName, facilityName, reason }) {
+    const escapeHtml = (value) => String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
     const subject = '[ParkLink] YÊU CẦU ĐĂNG KÝ BÃI ĐỖ XE BỊ TỪ CHỐI';
     const htmlContent = `
       <div style="font-family: Arial, sans-serif;">
         <h2 style="text-align: center;">Yêu Cầu Đăng Ký Bị Từ Chối</h2>
 
-        <p>Xin chào <strong>${fullName}</strong>,</p>
-        <p>Rất tiếc, sau khi xem xét hồ sơ, Ban quản trị ParkLink đã <strong>TỪ CHỐI</strong> yêu cầu đăng ký cơ sở bãi đỗ xe:</p>
+        <p>Xin chào <strong>${escapeHtml(fullName)}</strong>,</p>
+        <p>Yêu cầu đăng ký cơ sở bãi đỗ xe sau đây đã bị <strong>TỪ CHỐI</strong>:</p>
 
         <div style="margin: 20px 0;">
-          <p style="margin: 0; font-size: 18px; font-weight: bold;">${facilityName}</p>
+          <p style="margin: 0; font-size: 18px; font-weight: bold;">${escapeHtml(facilityName)}</p>
         </div>
 
         <div style="margin: 20px 0;">
           <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: bold; color: #92400e;">Lý do từ chối:</p>
-          <p style="margin: 0; color: #78350f; font-size: 15px; line-height: 1.6;">${reason}</p>
+          <p style="margin: 0; color: #78350f; font-size: 15px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(reason)}</p>
         </div>
 
         <p>Bạn có thể khắc phục các vấn đề trên và liên hệ lại với Ban quản trị ParkLink để được hỗ trợ đăng ký lại.</p>

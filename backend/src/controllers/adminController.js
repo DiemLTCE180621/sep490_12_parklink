@@ -88,7 +88,7 @@ class AdminController {
    */
   async getPendingRegistrations(req, res, next) {
     try {
-      const registrations = await adminService.getPendingRegistrations();
+      const registrations = await adminService.getPendingRegistrations(req.query.includeRejected === "true");
       res.json({ status: "success", data: registrations });
     } catch (error) {
       next(error);
@@ -107,6 +107,7 @@ class AdminController {
           .json({ status: "fail", message: "ID bãi đỗ xe không hợp lệ" });
       }
       const facility = await adminService.getRegistrationDetails(facilityId);
+      res.set("Cache-Control", "no-store");
       res.json({ status: "success", data: facility });
     } catch (error) {
       if (error.status)

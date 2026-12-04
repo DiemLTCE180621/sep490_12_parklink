@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/adminController');
+const inspectorController = require('../controllers/inspectorController');
 const { authenticateToken, authorizeRoles } = require('../middlewares/authMiddleware');
 
 /**
@@ -22,6 +23,7 @@ router.get('/registrations/pending', adminController.getPendingRegistrations);
  * Lấy chi tiết một yêu cầu đăng ký bãi đỗ xe theo ID
  */
 router.get('/registrations/:id', adminController.getRegistrationDetails);
+router.get('/registrations/:id/id-card-image', inspectorController.getRegistrationIdCardImage);
 router.get('/facilities/:id', adminController.getRegistrationDetails);
 
 /**

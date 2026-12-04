@@ -14,8 +14,8 @@ const adminService = {
   /**
    * Lấy cơ sở chờ duyệt và đang chuẩn bị
    */
-  getPendingRegistrations: async () => {
-    return await api.get('/admin/registrations/pending');
+  getPendingRegistrations: async (includeRejected = false) => {
+    return await api.get('/admin/registrations/pending', { params: { includeRejected } });
   },
 
   /**

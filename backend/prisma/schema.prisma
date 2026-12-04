@@ -68,6 +68,12 @@ model Facility {
   created_at            DateTime @default(now())
   updated_at            DateTime @updatedAt
 
+  // Access survey data through the registration repository methods only.
+  inspection_rejection_reason String? @db.VarChar(1000) @ignore
+  inspection_id_card_number   String? @db.VarChar(12) @ignore
+  inspection_id_card_image    Bytes?  @ignore
+  inspection_id_card_type     String? @db.VarChar(30) @ignore
+
   provider               User                    @relation("ProviderFacility", fields: [provider_id], references: [id])
   assigned_inspector     User?                   @relation("InspectorFacilities", fields: [assigned_inspector_id], references: [id])
   images                 Facility_Image[]
