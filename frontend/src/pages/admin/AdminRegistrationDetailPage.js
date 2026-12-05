@@ -35,6 +35,65 @@ import RejectInspectionModal from '../../components/admin/RejectInspectionModal'
 import FacilityLocationPicker from '../../components/common/FacilityLocationPicker';
 import Toast from '../../components/common/Toast';
 
+const RegistrationIdCard = ({ facilityId, isInspector, number }) => {
+  const { t } = useTranslation('inspector');
+  const [photo, setPhoto] = useState({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let imageUrl;
+
+    inspectorService.getIdCardImage(facilityId, isInspector, controller.signal)
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        imageUrl = URL.createObjectURL(blob);
+        setPhoto({ status: 'ready', url: imageUrl });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setPhoto({ status: error?.response?.status === 404 ? 'missing' : 'error' });
+      });
+
+    return () => {
+      controller.abort();
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    };
+  }, [facilityId, isInspector, attempt]);
+
+  const retryPhoto = () => {
+    setPhoto({ status: 'loading' });
+    setAttempt((previous) => previous + 1);
+  };
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+      <h3 className="text-base font-bold text-slate-900">{t('idCard.title')}</h3>
+      <p className="text-sm text-slate-700">
+        {t('idCard.number')} <strong>{number}</strong>
+      </p>
+      {photo.status === 'ready' && (
+        <img
+          src={photo.url}
+          alt={t('idCard.image')}
+          className="max-h-72 max-w-full rounded-xl object-contain"
+          onError={() => setPhoto({ status: 'error' })}
+        />
+      )}
+      {photo.status === 'loading' && <p role="status" className="text-sm text-slate-500">{t('idCard.loadingImage')}</p>}
+      {photo.status === 'missing' && <p role="status" className="text-sm text-slate-500">{t('idCard.missingImage')}</p>}
+      {photo.status === 'error' && (
+        <div className="space-y-2">
+          <p role="status" className="text-sm text-rose-700">{t('idCard.viewError')}</p>
+          <button type="button" onClick={retryPhoto} className="rounded-xl bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100">
+            {t('idCard.retryImage')}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+};
+
 const AdminRegistrationDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -53,9 +112,7 @@ const AdminRegistrationDetailPage = () => {
   const [selectedImage, setSelectedImage] = useState(null);
   const [idCardNumber, setIdCardNumber] = useState('');
   const [idCardFile, setIdCardFile] = useState(null);
-  const [savedIdCardImage, setSavedIdCardImage] = useState(null);
   const [idCardPreview, setIdCardPreview] = useState('');
-  const [isLoadingIdCard, setIsLoadingIdCard] = useState(false);
 
   const handleOpenAssignModal = (type = 'PREPARE') => {
     setActionModal({ type });
@@ -119,19 +176,17 @@ const AdminRegistrationDetailPage = () => {
   }, [fetchDetail]);
 
   useEffect(() => {
-    setSavedIdCardImage(null);
     setIdCardFile(null);
     setIdCardNumber('');
   }, [id]);
 
   useEffect(() => {
-    const image = idCardFile || (savedIdCardImage?.facilityId === id && savedIdCardImage.blob);
-    const url = image ? URL.createObjectURL(image) : '';
+    const url = idCardFile ? URL.createObjectURL(idCardFile) : '';
     setIdCardPreview(url);
     return () => {
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id, idCardFile, savedIdCardImage]);
+  }, [idCardFile]);
 
   const handleIdCardFileSelect = (event) => {
     const file = event.target.files[0];
@@ -142,18 +197,6 @@ const AdminRegistrationDetailPage = () => {
       return;
     }
     setIdCardFile(file || null);
-  };
-
-  const handleViewIdCard = async () => {
-    setIsLoadingIdCard(true);
-    try {
-      const blob = await inspectorService.getIdCardImage(id, isInspector);
-      setSavedIdCardImage({ facilityId: id, blob });
-    } catch {
-      showToast('error', t('inspector:idCard.viewError'));
-    } finally {
-      setIsLoadingIdCard(false);
-    }
   };
 
   const handleFileSelect = (key, file) => {
@@ -686,20 +729,13 @@ const AdminRegistrationDetailPage = () => {
               </div>
             )}
 
-            {facility.registration_review?.id_card_number && (
-              <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-                <h3 className="text-base font-bold text-slate-900">{t('inspector:idCard.title')}</h3>
-                <p className="text-sm text-slate-700">
-                  {t('inspector:idCard.number')} <strong>{facility.registration_review.id_card_number}</strong>
-                </p>
-                {savedIdCardImage?.facilityId === id && idCardPreview ? (
-                  <img src={idCardPreview} alt={t('inspector:idCard.image')} className="max-h-72 max-w-full rounded-xl object-contain" />
-                ) : (
-                  <button type="button" onClick={handleViewIdCard} disabled={isLoadingIdCard} className="rounded-xl bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50">
-                    {t(isLoadingIdCard ? 'inspector:idCard.loadingImage' : 'inspector:idCard.viewImage')}
-                  </button>
-                )}
-              </section>
+            {Number(facility.id) === Number(id) && facility.registration_review?.id_card_number && (
+              <RegistrationIdCard
+                key={`${id}:${isInspector}`}
+                facilityId={facility.id}
+                isInspector={isInspector}
+                number={facility.registration_review.id_card_number}
+              />
             )}
 
             {isInspector && isPreparing && (

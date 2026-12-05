@@ -37,8 +37,9 @@
     "hint": "Số CCCD gồm 12 chữ số và được dùng cho thông tin Bên A trên hợp đồng thuê bãi.",
     "required": "Vui lòng nhập đủ 12 chữ số và đính kèm ảnh mặt trước CCCD.",
     "invalidImage": "Vui lòng chọn ảnh JPG, PNG hoặc WebP có dung lượng tối đa 5 MB.",
-    "viewImage": "Xem ảnh CCCD",
+    "retryImage": "Tải lại ảnh",
     "loadingImage": "Đang tải ảnh...",
+    "missingImage": "Hồ sơ chưa có ảnh CCCD.",
     "viewError": "Không thể tải ảnh CCCD. Vui lòng thử lại."
   },
   "pagination": {

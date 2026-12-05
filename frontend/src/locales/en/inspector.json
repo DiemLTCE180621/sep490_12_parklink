@@ -37,8 +37,9 @@
     "hint": "Enter the 12-digit citizen ID number used to identify Party A in the parking rental contract.",
     "required": "Enter all 12 digits and attach a photo of the front of the citizen ID card.",
     "invalidImage": "Choose a JPG, PNG, or WebP image up to 5 MB.",
-    "viewImage": "View ID card photo",
+    "retryImage": "Retry loading photo",
     "loadingImage": "Loading photo...",
+    "missingImage": "This registration has no ID card photo.",
     "viewError": "Unable to load the ID card photo. Please try again."
   },
   "pagination": {
