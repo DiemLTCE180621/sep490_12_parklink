@@ -90,13 +90,13 @@ const CreateConfirmationRecordModal = ({ isOpen, onClose, reservation, onSuccess
 
       let extractedVehicleType = '';
       let extractedLicensePlate = '';
-      let extractedIdCard = '';
+      let extractedIdCard = reservation.customer_id_card || '';
       let extractedAddress = '';
 
       if (reservation.vehicle_info) {
         const raw = reservation.vehicle_info;
         const cccdMatch = raw.match(/(?:CCCD|CMND|Số CMND|Số CCCD)[:\s]+([^|\]\-,\n]+)/i);
-        if (cccdMatch) extractedIdCard = cccdMatch[1].trim();
+        if (!extractedIdCard && cccdMatch) extractedIdCard = cccdMatch[1].trim();
 
         const dcMatch = raw.match(/(?:ĐC|Địa chỉ|DC)[:\s]+([^|\]\n]+)/i);
         if (dcMatch) extractedAddress = dcMatch[1].trim();
@@ -123,7 +123,7 @@ const CreateConfirmationRecordModal = ({ isOpen, onClose, reservation, onSuccess
           extractedLicensePlate = cleanVehicle;
         }
       } else {
-        extractedIdCard = localStorage.getItem('customer_id_card') || '';
+        if (!extractedIdCard) extractedIdCard = localStorage.getItem('customer_id_card') || '';
         extractedAddress = localStorage.getItem('customer_address') || reservation.customer?.address || '';
       }
 

@@ -112,6 +112,33 @@ class EmailService {
   }
 
   /**
+   * Gửi Mã OTP xác thực tạo / ký hợp đồng điện tử
+   */
+  async sendContractOTPEmail({ toEmail, fullName, otpCode, actionLabel, contractCode, facilityName }) {
+    const subject = `[ParkLink] MÃ OTP XÁC NHẬN ${actionLabel.toUpperCase()}`;
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif;">
+        <h2 style="text-align: center;">Xác Thực OTP Hợp Đồng Điện Tử</h2>
+
+        <p>Xin chào <strong>${fullName || 'Quý khách'}</strong>,</p>
+        <p>Bạn đang thực hiện thao tác <strong>${actionLabel}</strong>${contractCode ? ` (Mã hợp đồng: <strong>${contractCode}</strong>)` : ''}${facilityName ? ` tại bãi đỗ xe <strong>${facilityName}</strong>` : ''}.</p>
+
+        <div style="margin: 24px 0; text-align: center;">
+          <p style="margin: 0 0 8px 0; color: #0f766e; font-size: 14px;">Mã xác thực OTP của bạn là:</p>
+          <span style="font-size: 36px; font-weight: 900; letter-spacing: 6px; color: #0f172a;">${otpCode}</span>
+          <p style="margin: 12px 0 0 0; color: #e11d48; font-size: 13px;">Mã này có hiệu lực trong vòng <strong>5 phút</strong>. Tuyệt đối không chia sẻ mã này cho bất kỳ ai!</p>
+        </div>
+
+        <p style="color: #64748b; font-size: 14px;">Nếu bạn không thực hiện thao tác này, vui lòng bỏ qua email hoặc liên hệ bộ phận hỗ trợ ParkLink.</p>
+
+        ${emailFooter}
+      </div>
+    `;
+
+    return await this.sendEmail(toEmail, subject, htmlContent, otpCode, 'CONTRACT_OTP');
+  }
+
+  /**
    * Gửi thông báo đã tiếp nhận yêu cầu đăng ký cho Chủ bãi đỗ xe (Provider)
    */
   async sendProviderPendingEmail({ toEmail, fullName, facilityName, systemFee }) {

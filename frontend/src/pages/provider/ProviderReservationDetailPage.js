@@ -147,8 +147,10 @@ const ProviderReservationDetailPage = () => {
   const cccdMatch = rawVehicle.match(/\[CCCD:\s*([^|\]]+)/i);
   const dcMatch = rawVehicle.match(/\|\s*ĐC:\s*([^\]]+)/i);
   const displayVehicle = rawVehicle.replace(/\s*\[CCCD:[^\]]+\]/i, '').trim();
-  const displayCccd = cccdMatch ? cccdMatch[1].trim() : null;
+  const displayCccd = reservation?.customer_id_card || (cccdMatch ? cccdMatch[1].trim() : null);
   const displayAddress = dcMatch ? dcMatch[1].trim() : null;
+  const idCardImages = Array.isArray(reservation?.id_card_images) ? reservation.id_card_images : [];
+  const vehicleImages = Array.isArray(reservation?.vehicle_images) ? reservation.vehicle_images : [];
 
   return (
     <div className="min-h-screen bg-slate-50 py-6 px-4 sm:px-6 lg:px-8 w-full">
@@ -278,6 +280,48 @@ const ProviderReservationDetailPage = () => {
                       </div>
                     )}
                   </div>
+
+                  {idCardImages.length > 0 && (
+                    <div className="pt-3 space-y-2">
+                      <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        {isEnglish ? 'Customer ID Card Photos (CCCD)' : 'Ảnh CCCD khách hàng'}
+                      </h3>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {idCardImages.map((url, idx) => (
+                          <a
+                            key={url + idx}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block rounded-lg overflow-hidden border border-slate-200 aspect-video bg-slate-100 hover:opacity-90 transition"
+                          >
+                            <img src={url} alt={`CCCD ${idx + 1}`} className="w-full h-full object-cover" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {vehicleImages.length > 0 && (
+                    <div className="pt-3 space-y-2">
+                      <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        {isEnglish ? `Vehicle Photos (${vehicleImages.length})` : `Hình ảnh phương tiện (${vehicleImages.length})`}
+                      </h3>
+                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+                        {vehicleImages.map((url, idx) => (
+                          <a
+                            key={url + idx}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block rounded-lg overflow-hidden border border-slate-200 aspect-square bg-slate-100 hover:opacity-90 transition"
+                          >
+                            <img src={url} alt={`Vehicle ${idx + 1}`} className="w-full h-full object-cover" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

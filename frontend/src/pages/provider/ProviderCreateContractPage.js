@@ -1,11 +1,17 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { getReservationDetail } from '../../services/reservationService';
-import { createConfirmationRecord } from '../../services/confirmationRecordService';
+import {
+  getReservationDetail,
+} from '../../services/reservationService';
+import {
+  createConfirmationRecord,
+  sendCreateContractOtp,
+} from '../../services/confirmationRecordService';
 import timelineSettingService from '../../services/timelineSettingService';
 import { useAuth } from '../../context/AuthContext';
 import Toast from '../../components/common/Toast';
+import ContractOtpModal from '../../components/modals/ContractOtpModal';
 import { translateDurationText, translateVehicleTypeToVi } from '../../utils/translations';
 import {
   FileText,
@@ -43,6 +49,11 @@ const ProviderCreateContractPage = () => {
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
+  const [otpEmailHint, setOtpEmailHint] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [resendingOtp, setResendingOtp] = useState(false);
+  const [pendingPayload, setPendingPayload] = useState(null);
   const [toastInfo, setToastInfo] = useState({ message: '', type: 'success' });
   const [timelineSettings, setTimelineSettings] = useState(null);
 
@@ -133,13 +144,13 @@ const ProviderCreateContractPage = () => {
 
       let extractedVehicleType = '';
       let extractedLicensePlate = '';
-      let extractedIdCard = '';
+      let extractedIdCard = reservation.customer_id_card || '';
       let extractedAddress = '';
 
       if (reservation.vehicle_info) {
         const raw = reservation.vehicle_info;
         const cccdMatch = raw.match(/(?:CCCD|CMND|Số CMND|Số CCCD)[:\s]+([^|\]\-,\n]+)/i);
-        if (cccdMatch) extractedIdCard = cccdMatch[1].trim();
+        if (!extractedIdCard && cccdMatch) extractedIdCard = cccdMatch[1].trim();
 
         const dcMatch = raw.match(/(?:ĐC|Địa chỉ|DC)[:\s]+([^|\]\n]+)/i);
         if (dcMatch) extractedAddress = dcMatch[1].trim();
@@ -166,7 +177,7 @@ const ProviderCreateContractPage = () => {
           extractedLicensePlate = cleanVehicle;
         }
       } else {
-        extractedIdCard = localStorage.getItem('customer_id_card') || '';
+        if (!extractedIdCard) extractedIdCard = localStorage.getItem('customer_id_card') || '';
         extractedAddress = localStorage.getItem('customer_address') || reservation.customer?.address || '';
       }
 
@@ -193,21 +204,21 @@ const ProviderCreateContractPage = () => {
         ...prev,
         owner_obligations: prev.owner_obligations
           ? prev.owner_obligations.replace(
-              /báo trước cho bên B ít nhất (?:15 ngày|\d+\s*(?:ngày|phút|giờ))/g,
-              `báo trước cho bên B ít nhất ${noticeText}`
-            )
+            /báo trước cho bên B ít nhất (?:15 ngày|\d+\s*(?:ngày|phút|giờ))/g,
+            `báo trước cho bên B ít nhất ${noticeText}`
+          )
           : defaultTerms.owner_obligations,
         customer_obligations: prev.customer_obligations
           ? prev.customer_obligations.replace(
-              /báo trước cho bên A ít nhất (?:15 ngày|\d+\s*(?:ngày|phút|giờ))/g,
-              `báo trước cho bên A ít nhất ${noticeText}`
-            )
+            /báo trước cho bên A ít nhất (?:15 ngày|\d+\s*(?:ngày|phút|giờ))/g,
+            `báo trước cho bên A ít nhất ${noticeText}`
+          )
           : defaultTerms.customer_obligations,
         termination_conditions: prev.termination_conditions
           ? prev.termination_conditions.replace(
-              /báo trước cho bên kia ít nhất (?:15 ngày|\d+\s*(?:ngày|phút|giờ))/g,
-              `báo trước cho bên kia ít nhất ${noticeText}`
-            )
+            /báo trước cho bên kia ít nhất (?:15 ngày|\d+\s*(?:ngày|phút|giờ))/g,
+            `báo trước cho bên kia ít nhất ${noticeText}`
+          )
           : defaultTerms.termination_conditions,
       }));
     }
@@ -259,30 +270,80 @@ const ProviderCreateContractPage = () => {
       return;
     }
 
+    const payload = {
+      reservation_id: reservation.id,
+      agreed_price: priceNum,
+      payment_deadline_day: parseCleanNumber(formData.payment_deadline_day) || 5,
+      start_date: formData.start_date,
+      end_date: formData.end_date,
+      parking_spot: formData.parking_spot ? formData.parking_spot.trim() : 'Chỗ đỗ tự do',
+      vehicle_type: formData.vehicle_type ? translateVehicleTypeToVi(formData.vehicle_type.trim()) : 'Phương tiện đỗ',
+      license_plate: formData.license_plate ? formData.license_plate.trim() : reservation.vehicle_info,
+      customer_address: formData.customer_address.trim(),
+      customer_id_card: formData.customer_id_card.trim(),
+      terms: {
+        customer_obligations: formData.customer_obligations,
+        owner_obligations: formData.owner_obligations,
+        termination_conditions: formData.termination_conditions,
+        dispute_resolution: formData.dispute_resolution,
+      },
+    };
+
     try {
       setSubmitting(true);
-      const payload = {
-        reservation_id: reservation.id,
-        agreed_price: priceNum,
-        payment_deadline_day: parseCleanNumber(formData.payment_deadline_day) || 5,
-        start_date: formData.start_date,
-        end_date: formData.end_date,
-        parking_spot: formData.parking_spot ? formData.parking_spot.trim() : 'Chỗ đỗ tự do',
-        vehicle_type: formData.vehicle_type ? translateVehicleTypeToVi(formData.vehicle_type.trim()) : 'Phương tiện đỗ',
-        license_plate: formData.license_plate ? formData.license_plate.trim() : reservation.vehicle_info,
-        customer_address: formData.customer_address.trim(),
-        customer_id_card: formData.customer_id_card.trim(),
-        terms: {
-          customer_obligations: formData.customer_obligations,
-          owner_obligations: formData.owner_obligations,
-          termination_conditions: formData.termination_conditions,
-          dispute_resolution: formData.dispute_resolution,
-        },
-      };
+      setOtpError('');
+      const otpRes = await sendCreateContractOtp(reservation.id);
+      setPendingPayload(payload);
+      setOtpEmailHint(otpRes?.data?.email || reservation.facility?.provider?.email || user?.email || '');
+      setOtpModalOpen(true);
+    } catch (err) {
+      const errMsg =
+        err.response?.data?.message ||
+        err.message ||
+        (i18n.language?.startsWith('en') ? 'Could not send verification OTP!' : 'Không thể gửi mã OTP xác nhận!');
+      setFormError(errMsg);
+      setToastInfo({ message: errMsg, type: 'error' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-      const res = await createConfirmationRecord(payload);
+  const handleResendCreateOtp = async () => {
+    if (!reservation?.id) return;
+    try {
+      setResendingOtp(true);
+      setOtpError('');
+      const otpRes = await sendCreateContractOtp(reservation.id);
+      setOtpEmailHint(otpRes?.data?.email || otpEmailHint);
+      setToastInfo({
+        message: i18n.language?.startsWith('en')
+          ? 'A new OTP code has been sent to your email!'
+          : 'Đã gửi lại mã OTP mới vào email của bạn!',
+        type: 'success',
+      });
+    } catch (err) {
+      setOtpError(
+        err.response?.data?.message ||
+          err.message ||
+          (i18n.language?.startsWith('en') ? 'Could not resend OTP!' : 'Không thể gửi lại mã OTP!')
+      );
+    } finally {
+      setResendingOtp(false);
+    }
+  };
+
+  const handleConfirmCreateWithOtp = async (otpCode) => {
+    if (!pendingPayload) return;
+    try {
+      setSubmitting(true);
+      setOtpError('');
+      const res = await createConfirmationRecord({
+        ...pendingPayload,
+        otp_code: otpCode,
+      });
       const createdRecord = res.data?.confirmation_record || res.confirmation_record;
 
+      setOtpModalOpen(false);
       setToastInfo({
         message: t('createContract.validation.createSuccess'),
         type: 'success',
@@ -297,9 +358,10 @@ const ProviderCreateContractPage = () => {
       }, 1200);
     } catch (err) {
       const errMsg = err.response?.data?.message || err.message || t('createContract.validation.createError');
-      setFormError(errMsg);
+      setOtpError(errMsg);
       setToastInfo({ message: errMsg, type: 'error' });
       if (errMsg.includes('24 giờ') || errMsg.includes('hết thời hạn') || errMsg.includes('tự động hủy')) {
+        setOtpModalOpen(false);
         setReservation((prev) => (prev ? { ...prev, status: 'CANCELLED' } : prev));
       }
     } finally {
@@ -318,6 +380,28 @@ const ProviderCreateContractPage = () => {
         message={toastInfo.message}
         type={toastInfo.type}
         onClose={() => setToastInfo({ message: '', type: 'success' })}
+      />
+
+      <ContractOtpModal
+        isOpen={otpModalOpen}
+        onClose={() => setOtpModalOpen(false)}
+        onConfirm={handleConfirmCreateWithOtp}
+        onResend={handleResendCreateOtp}
+        emailHint={otpEmailHint}
+        title={
+          i18n.language?.startsWith('en')
+            ? 'OTP Verification to Create & Send Contract'
+            : 'Xác thực OTP tạo & gửi hợp đồng'
+        }
+        description={
+          i18n.language?.startsWith('en')
+            ? 'A 6-digit OTP code has been sent to your email. Please enter it to confirm creating and sending the e-contract to the customer.'
+            : 'Hệ thống đã gửi mã OTP 6 chữ số tới email chủ bãi. Vui lòng nhập mã để xác nhận tạo và gửi hợp đồng điện tử cho khách hàng.'
+        }
+        confirmLabel={i18n.language?.startsWith('en') ? 'Verify & Send Contract' : 'Xác nhận & Gửi hợp đồng'}
+        submitting={submitting}
+        resending={resendingOtp}
+        error={otpError}
       />
 
       <div className="w-full max-w-[1600px] mx-auto space-y-6">
@@ -526,6 +610,17 @@ const ProviderCreateContractPage = () => {
                         </span>
                       </p>
                     )}
+                    <div className="pt-2.5 border-t border-slate-200/80">
+                      <label className="block text-xs font-bold text-slate-800 mb-1">
+                        {t('createContract.parties.idCardLabel')}
+                      </label>
+                      <input
+                        type="text"
+                        value={reservation.facility?.provider_id_card || t('createContract.parties.notUpdated')}
+                        readOnly
+                        className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 font-mono cursor-not-allowed select-none focus:outline-none"
+                      />
+                    </div>
                   </div>
 
                   <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2">
@@ -783,44 +878,40 @@ const ProviderCreateContractPage = () => {
                     <button
                       type="button"
                       onClick={() => setActiveTermsTab('owner')}
-                      className={`px-5 py-3 border-b-2 whitespace-nowrap transition cursor-pointer ${
-                        activeTermsTab === 'owner'
-                          ? 'border-teal-700 text-teal-900 bg-white shadow-xs font-black'
-                          : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                      }`}
+                      className={`px-5 py-3 border-b-2 whitespace-nowrap transition cursor-pointer ${activeTermsTab === 'owner'
+                        ? 'border-teal-700 text-teal-900 bg-white shadow-xs font-black'
+                        : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
+                        }`}
                     >
                       {t('createContract.terms.tabOwner')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTermsTab('customer')}
-                      className={`px-5 py-3 border-b-2 whitespace-nowrap transition cursor-pointer ${
-                        activeTermsTab === 'customer'
-                          ? 'border-teal-700 text-teal-900 bg-white shadow-xs font-black'
-                          : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                      }`}
+                      className={`px-5 py-3 border-b-2 whitespace-nowrap transition cursor-pointer ${activeTermsTab === 'customer'
+                        ? 'border-teal-700 text-teal-900 bg-white shadow-xs font-black'
+                        : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
+                        }`}
                     >
                       {t('createContract.terms.tabCustomer')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTermsTab('dispute')}
-                      className={`px-5 py-3 border-b-2 whitespace-nowrap transition cursor-pointer ${
-                        activeTermsTab === 'dispute'
-                          ? 'border-teal-700 text-teal-900 bg-white shadow-xs font-black'
-                          : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                      }`}
+                      className={`px-5 py-3 border-b-2 whitespace-nowrap transition cursor-pointer ${activeTermsTab === 'dispute'
+                        ? 'border-teal-700 text-teal-900 bg-white shadow-xs font-black'
+                        : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
+                        }`}
                     >
                       {t('createContract.terms.tabDispute')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTermsTab('termination')}
-                      className={`px-5 py-3 border-b-2 whitespace-nowrap transition cursor-pointer ${
-                        activeTermsTab === 'termination'
-                          ? 'border-teal-700 text-teal-900 bg-white shadow-xs font-black'
-                          : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-                      }`}
+                      className={`px-5 py-3 border-b-2 whitespace-nowrap transition cursor-pointer ${activeTermsTab === 'termination'
+                        ? 'border-teal-700 text-teal-900 bg-white shadow-xs font-black'
+                        : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
+                        }`}
                     >
                       {t('createContract.terms.tabTermination')}
                     </button>

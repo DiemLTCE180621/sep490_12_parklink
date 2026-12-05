@@ -20,7 +20,9 @@ const validateCreateReservation = (req, res, next) => {
     vehicle_brand,
     license_plate,
     customer_id_card,
-    customer_address
+    customer_address,
+    id_card_images,
+    vehicle_images
   } = req.body;
   const errors = [];
 
@@ -28,12 +30,33 @@ const validateCreateReservation = (req, res, next) => {
     errors.push('Mã bãi đỗ xe (facility_id) không hợp lệ!');
   }
 
+  const cleanedIdCard = cleanText(customer_id_card);
+  if (!cleanedIdCard || !/^\d{12}$/.test(cleanedIdCard)) {
+    errors.push('Số CCCD không hợp lệ (phải gồm đúng 12 chữ số)!');
+  }
+
+  const isValidHttpUrlList = (arr) =>
+    Array.isArray(arr) &&
+    arr.every((url) => typeof url === 'string' && /^https?:\/\/.+/.test(url.trim()));
+
+  if (!Array.isArray(id_card_images) || id_card_images.length < 2) {
+    errors.push('Vui lòng tải lên đủ ảnh CCCD mặt trước và mặt sau (tối thiểu 2 ảnh)!');
+  } else if (!isValidHttpUrlList(id_card_images)) {
+    errors.push('Danh sách URL ảnh CCCD không hợp lệ!');
+  }
+
+  if (!Array.isArray(vehicle_images) || vehicle_images.length < 3) {
+    errors.push('Vui lòng tải lên ít nhất 3 hình ảnh của phương tiện!');
+  } else if (!isValidHttpUrlList(vehicle_images)) {
+    errors.push('Danh sách URL hình ảnh phương tiện không hợp lệ!');
+  }
+
   if (!vehicle_info && (vehicle_brand || license_plate)) {
     const brand = cleanText(vehicle_brand) || 'Chưa cập nhật';
     const plate = cleanText(license_plate) || 'Chưa cập nhật';
     let extra = '';
-    if (customer_id_card || customer_address) {
-      extra = ` [CCCD: ${cleanText(customer_id_card) || 'Chưa cập nhật'} | ĐC: ${cleanText(customer_address) || 'Chưa cập nhật'}]`;
+    if (cleanedIdCard || customer_address) {
+      extra = ` [CCCD: ${cleanedIdCard || 'Chưa cập nhật'} | ĐC: ${cleanText(customer_address) || 'Chưa cập nhật'}]`;
     }
     vehicle_info = `${brand} - Biển số: ${plate}${extra}`;
   }
@@ -62,6 +85,9 @@ const validateCreateReservation = (req, res, next) => {
 
   req.body.facility_id = parseInt(facility_id, 10);
   req.body.vehicle_info = cleanedVehicleInfo;
+  req.body.customer_id_card = cleanedIdCard;
+  req.body.id_card_images = id_card_images.map((url) => url.trim());
+  req.body.vehicle_images = vehicle_images.map((url) => url.trim());
 
   next();
 };

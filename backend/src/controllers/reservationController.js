@@ -15,14 +15,24 @@ class ReservationController {
 
   async createReservation(req, res, next) {
     try {
-      const { facility_id, vehicle_info, desired_start_date } = req.body;
+      const {
+        facility_id,
+        vehicle_info,
+        desired_start_date,
+        customer_id_card,
+        id_card_images,
+        vehicle_images
+      } = req.body;
       const customerId = req.user.userId;
 
       const result = await reservationService.createReservationRequest({
         customerId,
         facilityId: facility_id,
         vehicleInfo: vehicle_info,
-        desiredStartDate: desired_start_date
+        desiredStartDate: desired_start_date,
+        customerIdCard: customer_id_card,
+        idCardImages: id_card_images,
+        vehicleImages: vehicle_images
       });
 
       return res.status(201).json({

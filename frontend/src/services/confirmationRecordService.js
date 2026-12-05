@@ -1,7 +1,15 @@
 import api from './api';
 
+export const sendCreateContractOtp = async (reservationId) => {
+  return await api.post('/confirmation-records/send-create-otp', { reservation_id: reservationId });
+};
+
 export const createConfirmationRecord = async (data) => {
   return await api.post('/confirmation-records', data);
+};
+
+export const sendSignContractOtp = async (id) => {
+  return await api.post(`/confirmation-records/${id}/send-sign-otp`);
 };
 
 export const getMyConfirmationRecords = async () => {
