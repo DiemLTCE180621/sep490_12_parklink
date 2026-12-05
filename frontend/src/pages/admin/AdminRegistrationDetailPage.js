@@ -107,7 +107,7 @@ const AdminRegistrationDetailPage = () => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        t('admin:registrationDetail.messages.loadError', 'Không thể kết nối đến máy chủ hoặc hồ sơ không tồn tại.')
+        t('admin:registrationDetail.alerts.loadError')
       );
     } finally {
       setLoading(false);
@@ -200,15 +200,15 @@ const AdminRegistrationDetailPage = () => {
       !uploadedFiles.gate ||
       !uploadedFiles.other
     ) {
-      showToast('error', t('admin:registrationDetail.surveyReport.photosRequired', 'Vui lòng chọn đủ 4 ảnh hiện trạng bắt buộc.'));
+      showToast('error', t('admin:registrationDetail.surveyReport.photosRequired'));
       return;
     }
     if (!capacity || Number(capacity) <= 0) {
-      showToast('error', t('admin:registrationDetail.surveyReport.capacityInvalid', 'Vui lòng nhập sức chứa thực tế hợp lệ!'));
+      showToast('error', t('admin:registrationDetail.surveyReport.capacityInvalid'));
       return;
     }
     if (!actualLocation.address.trim() || actualLocation.latitude === '' || actualLocation.longitude === '') {
-      showToast('error', t('admin:registrationDetail.surveyReport.locationRequired', 'Vui lòng xác định vị trí thực tế trên bản đồ!'));
+      showToast('error', t('admin:registrationDetail.surveyReport.locationRequired'));
       return;
     }
     if (!/^\d{12}$/.test(idCardNumber) || !idCardFile) {
@@ -229,7 +229,7 @@ const AdminRegistrationDetailPage = () => {
       const uploadRes = await uploadService.uploadFiles(filesToUpload, 'parking-facilities');
       const mediaUrls = uploadRes?.data?.mediaUrls || uploadRes?.mediaUrls || [];
       if (!mediaUrls || mediaUrls.length === 0) {
-        throw new Error(t('admin:registrationDetail.surveyReport.uploadFailed', 'Không thể tải ảnh lên hệ thống!'));
+        throw new Error(t('admin:registrationDetail.surveyReport.uploadFailed'));
       }
 
       await inspectorService.submitInspection(facility.id, {

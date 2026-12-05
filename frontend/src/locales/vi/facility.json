@@ -85,7 +85,7 @@
       "invalidPriceRange": "Giá tối thiểu không được lớn hơn giá tối đa.",
       "fetchFailed": "Không thể tải danh sách bãi đỗ xe.",
       "fetchRetry": "Không thể tải dữ liệu bãi đỗ xe. Vui lòng thử lại.",
-      "emptyKeyword": "Vui lòng nhập tên bãi đỗ xe hoặc địa chỉ để tìm kiếm!",
+      "emptyKeyword": "Nhập tên bãi, địa chỉ hoặc bấm Định vị để tìm kiếm.",
       "noDirectionsCoords": "Bãi đỗ xe này chưa có thông tin vị trí để chỉ đường.",
       "openingDirections": "Đang mở chỉ đường đến \"{{name}}\" trên Google Maps...",
       "popupBlocked": "Trình duyệt đã chặn cửa sổ Google Maps. Vui lòng cho phép popup và thử lại.",
