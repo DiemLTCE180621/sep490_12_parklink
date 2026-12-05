@@ -23,9 +23,9 @@ const inspectorService = {
     return await api.put(`/inspector/facilities/${id}/reject`, { reason });
   },
 
-  getIdCardImage: async (id, isInspector) => {
+  getIdCardImage: async (id, isInspector, signal) => {
     const base = isInspector ? '/inspector/facilities' : '/admin/registrations';
-    return await api.get(`${base}/${id}/id-card-image`, { responseType: 'blob' });
+    return await api.get(`${base}/${id}/id-card-image`, { responseType: 'blob', signal });
   },
 };
 
