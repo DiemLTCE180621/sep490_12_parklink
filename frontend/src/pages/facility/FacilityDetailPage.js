@@ -65,7 +65,7 @@ const FacilityDetailPage = () => {
       }
     } catch (err) {
       console.error(err);
-      setToastMsg(tRef.current('detail.toasts.fetchError'));
+      setToastMsg(tRef.current('detail.toasts.loadError'));
       setToastType('error');
     } finally {
       if (showLoading) setLoading(false);

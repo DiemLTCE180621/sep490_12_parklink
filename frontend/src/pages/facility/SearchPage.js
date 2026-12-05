@@ -411,7 +411,7 @@ const SearchPage = () => {
     const trimmedKeyword = keyword?.trim() || '';
     const searchOrigin = searchedLocation || userLocation;
 
-    if (!trimmedKeyword && !searchOrigin && !hasFilters && !hasSearched) {
+    if (!trimmedKeyword && !searchOrigin) {
       setToastMsg(t('search.toasts.emptyKeyword'));
       setToastType('error');
       return;
@@ -423,11 +423,6 @@ const SearchPage = () => {
 
     if (searchOrigin) {
       await fetchFacilities(searchOrigin[0], searchOrigin[1], '', false);
-      return;
-    }
-
-    if (!trimmedKeyword) {
-      await fetchFacilities(null, null, '', false);
       return;
     }
 

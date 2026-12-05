@@ -457,6 +457,7 @@
       "providerLabel": "Provider:"
     },
     "history": {
+      "title": "Complaint History",
       "escalated": "[Customer requested admin intervention]: {{reason}}"
     },
     "statusInfo": {
@@ -1340,6 +1341,10 @@
     "surveyReport": {
       "title": "Field Inspection Survey Report",
       "subtitle": "Enter surveyed capacity, verify actual location, and attach 4 mandatory photos of the premises",
+      "photosRequired": "Upload all four required inspection photos.",
+      "capacityInvalid": "Enter a valid parking capacity.",
+      "locationRequired": "Mark the facility’s verified location on the map.",
+      "uploadFailed": "Unable to upload the inspection photos. Please try again.",
       "capacityLabel": "Actual Capacity (Vehicles)",
       "capacityPlaceholder": "e.g. 30",
       "capacityHint": "Actual number of parking spots verified and measured on site.",
@@ -1427,6 +1432,7 @@
     "backToList": "Back to list",
     "retry": "Try again",
     "alerts": {
+      "loadError": "Unable to load the facility application. Please try again.",
       "reportSuccess": "Inspection report submitted successfully! Facility data updated.",
       "reportError": "Error submitting report: {{message}}",
       "finalizeSuccess": "Officially approved! Payment details and credentials have been emailed to Provider.",

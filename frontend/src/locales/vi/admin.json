@@ -457,6 +457,7 @@
       "providerLabel": "Chủ bãi:"
     },
     "history": {
+      "title": "Lịch sử xử lý khiếu nại",
       "escalated": "[Khách hàng yêu cầu Admin can thiệp]: {{reason}}"
     },
     "statusInfo": {
@@ -1340,6 +1341,10 @@
     "surveyReport": {
       "title": "Báo Cáo Kết Quả Khảo Sát Thực Địa",
       "subtitle": "Nhập sức chứa, xác định vị trí thực tế và đính kèm 4 hình ảnh hiện trạng bắt buộc của bãi xe",
+      "photosRequired": "Vui lòng tải lên đủ 4 ảnh khảo sát bắt buộc.",
+      "capacityInvalid": "Vui lòng nhập sức chứa thực tế hợp lệ.",
+      "locationRequired": "Vui lòng đánh dấu vị trí thực tế của bãi xe trên bản đồ.",
+      "uploadFailed": "Không thể tải ảnh khảo sát lên. Vui lòng thử lại.",
       "capacityLabel": "Sức chứa thực tế (Số xe)",
       "capacityPlaceholder": "Ví dụ: 30",
       "capacityHint": "Số chỗ đỗ xe thực tế bạn đo đạc, kiểm tra tại hiện trường.",
@@ -1427,6 +1432,7 @@
     "backToList": "Quay lại danh sách",
     "retry": "Thử lại",
     "alerts": {
+      "loadError": "Không thể tải hồ sơ đăng ký. Vui lòng thử lại.",
       "reportSuccess": "Gửi báo cáo khảo sát thực địa thành công! Đã cập nhật dữ liệu cơ sở.",
       "reportError": "Lỗi gửi báo cáo: {{message}}",
       "finalizeSuccess": "Đã duyệt chính thức! Email kèm thông tin thanh toán đã gửi cho Provider.",

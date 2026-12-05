@@ -795,18 +795,18 @@ const DashboardPage = () => {
                         <div className="space-y-1.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h5 className="text-base font-bold text-gray-900">
-                              {customerStats.latestReservation.facility?.name || t('customer:dashboard.activity.defaultFacility', 'Bãi đỗ xe đã đăng ký')}
+                              {customerStats.latestReservation.facility?.name || t('customer:dashboard.activity.defaultFacility')}
                             </h5>
                             <StatusBadge status={customerStats.latestReservation.status} />
                           </div>
                           <p className="text-xs text-gray-500 flex items-center gap-1.5">
                             <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                            <span className="truncate">{customerStats.latestReservation.facility?.address || t('customer:dashboard.activity.defaultAddress', 'Địa chỉ bãi xe')}</span>
+                            <span className="truncate">{customerStats.latestReservation.facility?.address || t('customer:dashboard.activity.defaultAddress')}</span>
                           </p>
                           <p className="text-xs text-gray-600 flex items-center gap-1.5 pt-0.5">
                             <Car className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                             <span className="font-medium text-gray-800">
-                              {t('customer:dashboard.activity.vehicle')}: {customerStats.latestReservation.vehicle_info || t('customer:dashboard.activity.defaultVehicle', 'Phương tiện đăng ký')}
+                              {t('customer:dashboard.activity.vehicle')}: {customerStats.latestReservation.vehicle_info || t('customer:dashboard.activity.defaultVehicle')}
                             </span>
                             {customerStats.latestReservation.created_at && (
                               <span className="text-gray-400 text-xs ml-2">
