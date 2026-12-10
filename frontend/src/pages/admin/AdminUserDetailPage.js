@@ -455,7 +455,7 @@ const AdminUserDetailPage = () => {
                       <div className="text-2xl font-bold text-neighbor-800">
                         {t('admin:userDetail.activity.reservationCount', { count: user._count?.reservations || 0 })}
                       </div>
-                      <p className="text-[11px] text-gray-400 mt-1">Toàn bộ yêu cầu thuê bãi xe theo tháng</p>
+                      <p className="text-[11px] text-gray-400 mt-1">{t('admin:userDetail.activity.reservationsDescription')}</p>
                     </div>
 
                     <div className="p-4 bg-gray-50/70 rounded-xl border border-gray-200/80">
@@ -466,7 +466,7 @@ const AdminUserDetailPage = () => {
                         <span className={`w-2.5 h-2.5 rounded-full ${isBlocked ? 'bg-rose-500' : 'bg-emerald-500'}`} />
                         {isBlocked ? (isEnglish ? 'Blocked' : 'Đã khóa') : (isEnglish ? 'Active' : 'Hoạt động')}
                       </div>
-                      <p className="text-[11px] text-gray-400 mt-1">Quyền truy cập dịch vụ trên hệ thống</p>
+                      <p className="text-[11px] text-gray-400 mt-1">{t('admin:userDetail.activity.accessDescription')}</p>
                     </div>
                   </div>
 
@@ -647,7 +647,7 @@ const AdminUserDetailPage = () => {
                   <h2 className="text-sm font-bold text-gray-900">{t('admin:userDetail.roles.ADMIN')}</h2>
                 </div>
                 <p className="text-xs text-gray-600 leading-relaxed">
-                  Tài khoản mang đặc quyền Quản trị viên cấp cao. Có toàn quyền truy cập, kiểm duyệt cơ sở bãi xe, quản lý tài chính nền tảng, điều phối nhân viên khảo sát và phân quyền hệ thống ParkLink.
+                  {t('admin:userDetail.security.adminPrivileges')}
                 </p>
               </div>
             )}

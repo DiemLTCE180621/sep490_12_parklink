@@ -18,7 +18,8 @@
     "logout": "Đăng xuất",
     "login": "Đăng Nhập",
     "register": "Đăng Ký",
-    "registerCustomer": "Đăng Ký Khách Hàng"
+    "registerCustomer": "Đăng Ký Khách Hàng",
+    "toggleMenu": "Mở hoặc đóng menu"
   },
   "roles": {
     "ADMIN": "Admin",
@@ -42,7 +43,18 @@
     "delete": "Xóa",
     "back": "Quay lại",
     "search": "Tìm kiếm",
-    "viewDetail": "Xem chi tiết"
+    "viewDetail": "Xem chi tiết",
+    "previous": "Trước",
+    "next": "Sau",
+    "retry": "Thử lại"
+  },
+  "images": {
+    "remove": "Xóa ảnh",
+    "removeNumbered": "Xóa ảnh {{number}}",
+    "enlarged": "Ảnh phóng to"
+  },
+  "currency": {
+    "vnd": "VNĐ"
   },
   "language": {
     "switchToEn": "Chuyển sang Tiếng Anh",

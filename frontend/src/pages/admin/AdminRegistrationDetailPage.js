@@ -854,12 +854,12 @@ const AdminRegistrationDetailPage = () => {
                       <div className="flex flex-wrap gap-2 mt-2">
                         {filePreviews.additional.map((url, idx) => (
                           <div key={idx} className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 relative group">
-                            <img src={url} alt={`Ảnh bổ sung ${idx + 1}`} className="w-full h-full object-cover" />
+                            <img src={url} alt={t('admin:registrationDetail.surveyReport.additionalPhoto', { number: idx + 1 })} className="w-full h-full object-cover" />
                             <button
                               type="button"
                               onClick={() => handleRemoveAdditionalFile(idx)}
-                              title="Xóa ảnh"
-                              aria-label={`Xóa ảnh bổ sung ${idx + 1}`}
+                              title={t('common:images.remove')}
+                              aria-label={t('common:images.removeNumbered', { number: idx + 1 })}
                               className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow transition"
                             >
                               <X className="w-3 h-3" />
@@ -1242,11 +1242,12 @@ const AdminRegistrationDetailPage = () => {
           <div className="relative max-w-4xl max-h-[90vh]">
             <img
               src={selectedImage}
-              alt="Phóng to ảnh"
+              alt={t('common:images.enlarged')}
               className="max-w-full max-h-[90vh] rounded-2xl shadow-2xl object-contain"
             />
             <button
               onClick={() => setSelectedImage(null)}
+              aria-label={t('common:actions.close')}
               className="absolute -top-3 -right-3 w-7 h-7 bg-white text-slate-800 rounded-full font-bold shadow flex items-center justify-center hover:bg-slate-100 text-xs"
             >
               ✕

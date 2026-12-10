@@ -720,21 +720,21 @@ const DashboardPage = () => {
                         <div className="space-y-1.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h5 className="text-base font-bold text-gray-900">
-                              {customerStats.latestContract.facility?.name || customerStats.latestContract.facility_name || 'Bãi đỗ xe đang thuê'}
+                              {customerStats.latestContract.facility?.name || customerStats.latestContract.facility_name || t('customer:dashboard.activity.activeContractTitle')}
                             </h5>
                             <StatusBadge status={customerStats.latestContract.status} />
                           </div>
                           <p className="text-xs text-gray-500 flex items-center gap-1.5">
                             <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                            <span className="truncate">{customerStats.latestContract.facility?.address || 'Địa chỉ bãi xe'}</span>
+                            <span className="truncate">{customerStats.latestContract.facility?.address || t('customer:dashboard.activity.defaultAddress')}</span>
                           </p>
                           <div className="flex items-center gap-4 text-xs text-gray-600 pt-1 flex-wrap">
                             <span className="font-semibold text-gray-800">
-                              {t('customer:dashboard.activity.parkingSpot')}: {customerStats.latestContract.parking_spot_number || 'Vị trí tự do'}
+                              {t('customer:dashboard.activity.parkingSpot')}: {customerStats.latestContract.parking_spot_number || t('customer:dashboard.activity.unassignedParkingSpot')}
                             </span>
                             {customerStats.latestContract.monthly_price && (
                               <span className="text-neighbor-700 font-bold">
-                                {Number(customerStats.latestContract.monthly_price).toLocaleString('vi-VN')} đ/tháng
+                                {Number(customerStats.latestContract.monthly_price).toLocaleString('vi-VN')} {t('customer:contracts.card.priceUnit')}
                               </span>
                             )}
                           </div>

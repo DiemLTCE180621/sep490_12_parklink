@@ -18,7 +18,8 @@
     "logout": "Log out",
     "login": "Log In",
     "register": "Sign Up",
-    "registerCustomer": "Customer Sign Up"
+    "registerCustomer": "Customer Sign Up",
+    "toggleMenu": "Toggle menu"
   },
   "roles": {
     "ADMIN": "Admin",
@@ -42,7 +43,18 @@
     "delete": "Delete",
     "back": "Back",
     "search": "Search",
-    "viewDetail": "View Details"
+    "viewDetail": "View Details",
+    "previous": "Previous",
+    "next": "Next",
+    "retry": "Try again"
+  },
+  "images": {
+    "remove": "Remove photo",
+    "removeNumbered": "Remove photo {{number}}",
+    "enlarged": "Enlarged photo"
+  },
+  "currency": {
+    "vnd": "VND"
   },
   "language": {
     "switchToEn": "Switch to English",

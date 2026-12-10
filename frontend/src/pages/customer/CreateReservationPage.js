@@ -766,12 +766,13 @@ const CreateReservationPage = () => {
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         {idCardImages.map((url, idx) => (
                           <div key={url + idx} className="relative group rounded-xl overflow-hidden border border-slate-200 aspect-video bg-slate-100">
-                            <img src={url} alt={`CCCD ${idx + 1}`} className="w-full h-full object-cover" />
+                            <img src={url} alt={t('createReservation.applicantSection.idCardPhoto', { number: idx + 1 })} className="w-full h-full object-cover" />
                             <button
                               type="button"
                               onClick={() => handleRemoveIdCardImage(idx)}
                               className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/70 hover:bg-red-600 text-white flex items-center justify-center transition"
-                              title="Xóa ảnh"
+                              title={t('common:images.remove')}
+                              aria-label={t('common:images.removeNumbered', { number: idx + 1 })}
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>
@@ -894,12 +895,13 @@ const CreateReservationPage = () => {
                       <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
                         {vehicleImages.map((url, idx) => (
                           <div key={url + idx} className="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100">
-                            <img src={url} alt={`Vehicle ${idx + 1}`} className="w-full h-full object-cover" />
+                            <img src={url} alt={t('createReservation.vehicleSection.photo', { number: idx + 1 })} className="w-full h-full object-cover" />
                             <button
                               type="button"
                               onClick={() => handleRemoveVehicleImage(idx)}
                               className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/70 hover:bg-red-600 text-white flex items-center justify-center transition"
-                              title="Xóa ảnh"
+                              title={t('common:images.remove')}
+                              aria-label={t('common:images.removeNumbered', { number: idx + 1 })}
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>

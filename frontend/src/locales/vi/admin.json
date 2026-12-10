@@ -122,6 +122,7 @@
     "searchPlaceholder": "Tìm theo họ tên, email hoặc số điện thoại...",
     "allRoles": "Tất cả vai trò",
     "allStatuses": "Tất cả trạng thái",
+    "loading": "Đang tải danh sách tài khoản...",
     "table": {
       "id": "ID",
       "fullName": "Họ và Tên",
@@ -134,6 +135,7 @@
     "actions": {
       "viewDetail": "Xem chi tiết",
       "edit": "Chỉnh sửa",
+      "resetFilters": "Đặt lại bộ lọc và tải lại danh sách",
       "resetPassword": "Cấp lại mật khẩu",
       "lock": "Khóa tài khoản",
       "unlock": "Mở khóa tài khoản"
@@ -1128,6 +1130,8 @@
       "title": "Nhật Ký & Hoạt Động",
       "reservations": "Tổng đơn đặt chỗ",
       "reservationCount": "{{count}} lượt",
+      "reservationsDescription": "Toàn bộ yêu cầu thuê bãi xe theo tháng",
+      "accessDescription": "Quyền truy cập dịch vụ trên hệ thống",
       "assignedFacilities": "Cơ sở phụ trách",
       "facilityCount": "{{count}} cơ sở",
       "linkedFacility": "Cơ sở liên kết",
@@ -1191,7 +1195,8 @@
       "standardPassword": "Mật khẩu hệ thống",
       "firstPassword": "Đổi mật khẩu lần đầu",
       "pwdMustChange": "Cần đổi mật khẩu",
-      "pwdSet": "Đã thiết lập"
+      "pwdSet": "Đã thiết lập",
+      "adminPrivileges": "Tài khoản mang đặc quyền Quản trị viên cấp cao. Có toàn quyền truy cập, kiểm duyệt cơ sở bãi xe, quản lý tài chính nền tảng, điều phối nhân viên khảo sát và phân quyền hệ thống ParkLink."
     },
     "quickLinks": {
       "title": "Lối Tắt Hoạt Động",
@@ -1365,6 +1370,7 @@
       "choosePhoto": "Chọn ảnh hoặc chụp ảnh",
       "photoTypes": "PNG, JPG, JPEG",
       "additionalTitle": "5. Hình ảnh bổ sung (Tùy chọn)",
+      "additionalPhoto": "Ảnh bổ sung {{number}}",
       "additionalHint": "Tải thêm nhiều hình ảnh góc chụp khác nếu cần",
       "additionalCount": "{{count}} ảnh",
       "addMorePhoto": "Thêm ảnh",

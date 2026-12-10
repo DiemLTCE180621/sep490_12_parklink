@@ -752,10 +752,21 @@ class FacilityRepository {
 
 
   async getActiveContractsCount(facilityId) {
+    // Các cột @db.Date lưu ngày không có giờ. Lấy ngày lịch Việt Nam (UTC+7).
+    const today = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    today.setUTCHours(0, 0, 0, 0);
+    const effectiveContract = {
+      status: "ACTIVE",
+      start_date: { lte: today },
+      end_date: { gte: today },
+    };
+
     return await prisma.confirmation_Record.count({
       where: {
         reservation: { facility_id: parseInt(facilityId, 10) },
-        status: "ACTIVE"
+        ...effectiveContract,
+        // Hợp đồng gia hạn và hợp đồng gốc chỉ chiếm một chỗ trong ngày giao nhau.
+        NOT: { parent_contract: { is: effectiveContract } },
       }
     });
   }

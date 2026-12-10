@@ -501,7 +501,7 @@ const ProviderDashboardPanel = ({ onNavigateToTab }) => {
                           {t('dashboard.payment.amountLabel')}
                         </span>
                         <span className="text-xl font-extrabold text-neighbor-700">
-                          {paymentAmount.toLocaleString('vi-VN')} VNĐ
+                          {paymentAmount.toLocaleString('vi-VN')} {t('common:currency.vnd')}
                         </span>
                       </div>
 
