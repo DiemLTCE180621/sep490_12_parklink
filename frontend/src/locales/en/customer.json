@@ -89,7 +89,8 @@
       "viewRequestDetail": "View Request Details",
       "submittedDate": "Submitted date",
       "vehicle": "Vehicle",
-      "parkingSpot": "Parking Spot"
+      "parkingSpot": "Parking Spot",
+      "unassignedParkingSpot": "Any available spot"
     }
   },
   "reservations": {
@@ -847,6 +848,7 @@
       "missingAddress": "Your profile is missing an Address. Please add it for inclusion in your parking rental contract.",
       "updateProfile": "Update Profile",
       "idCardLabel": "National ID / Citizen ID",
+      "idCardPhoto": "ID card photo {{number}}",
       "idCardPlaceholder": "Enter 9 or 12 digits on your National ID / CCCD",
       "idCardHint": "Your National ID / CCCD is used to establish the parking rental contract."
     },
@@ -857,7 +859,8 @@
       "presetHint": "Quick presets:",
       "plateLabel": "License Plate Number",
       "platePlaceholder": "e.g., 65A-123.45",
-      "plateHint": "Used for entry/exit verification and recorded on your contract."
+      "plateHint": "Used for entry/exit verification and recorded on your contract.",
+      "photo": "Vehicle photo {{number}}"
     },
     "startDateSection": {
       "title": "Parking Start Date",

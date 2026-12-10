@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 const Toast = ({
@@ -8,6 +9,8 @@ const Toast = ({
   duration = 3000,
   position = 'top-right'
 }) => {
+  const { t } = useTranslation('common');
+
   useEffect(() => {
     if (message) {
       const timer = setTimeout(() => {
@@ -77,7 +80,7 @@ const Toast = ({
         <button
           onClick={onClose}
           type="button"
-          aria-label="Đóng thông báo"
+          aria-label={t('notifications.broadcast.closeToast')}
           className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors p-1 rounded-md ml-auto shrink-0"
         >
           <X className="w-3.5 h-3.5" />

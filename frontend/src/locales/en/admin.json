@@ -122,6 +122,7 @@
     "searchPlaceholder": "Search by full name, email or phone number...",
     "allRoles": "All Roles",
     "allStatuses": "All Statuses",
+    "loading": "Loading user accounts...",
     "table": {
       "id": "ID",
       "fullName": "Full Name",
@@ -134,6 +135,7 @@
     "actions": {
       "viewDetail": "View Details",
       "edit": "Edit",
+      "resetFilters": "Reset filters and reload accounts",
       "resetPassword": "Reset Password",
       "lock": "Lock Account",
       "unlock": "Unlock Account"
@@ -1128,6 +1130,8 @@
       "title": "Logs & Activity",
       "reservations": "Total Reservations",
       "reservationCount": "{{count}} requests",
+      "reservationsDescription": "All monthly parking rental requests",
+      "accessDescription": "Access to ParkLink services",
       "assignedFacilities": "Assigned Facilities",
       "facilityCount": "{{count}} facilities",
       "linkedFacility": "Linked Facility",
@@ -1191,7 +1195,8 @@
       "standardPassword": "System Password",
       "firstPassword": "First Login Password",
       "pwdMustChange": "Must change",
-      "pwdSet": "Configured"
+      "pwdSet": "Configured",
+      "adminPrivileges": "This account has full administrative access to review parking facilities, manage platform finances, coordinate field inspectors, and manage ParkLink permissions."
     },
     "quickLinks": {
       "title": "Quick Operations",
@@ -1365,6 +1370,7 @@
       "choosePhoto": "Select or capture photo",
       "photoTypes": "PNG, JPG, JPEG",
       "additionalTitle": "5. Additional Photos (Optional)",
+      "additionalPhoto": "Additional photo {{number}}",
       "additionalHint": "Upload additional angles or details if needed",
       "additionalCount": "{{count}} photos",
       "addMorePhoto": "Add photo",

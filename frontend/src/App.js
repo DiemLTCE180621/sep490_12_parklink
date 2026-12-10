@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import Navbar from './components/common/Navbar';
@@ -40,14 +41,18 @@ import ProviderActiveCustomersPage from './pages/provider/ProviderActiveCustomer
 import ScrollToTop from './components/common/ScrollToTop';
 import GlobalBroadcastAlerts from './components/common/GlobalBroadcastAlerts';
 
-const LoadingScreen = () => (
-  <div className="min-h-screen flex items-center justify-center bg-gray-50">
-    <div className="text-center">
-      <div className="w-12 h-12 border-4 border-neighbor-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-      <p className="text-gray-600 font-medium">Đang tải ứng dụng ParkLink...</p>
+const LoadingScreen = () => {
+  const { t } = useTranslation('common');
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="text-center">
+        <div className="w-12 h-12 border-4 border-neighbor-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+        <p className="text-gray-600 font-medium">{t('app.loading')}</p>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 
 const GuestOnlyRoute = ({ children }) => {

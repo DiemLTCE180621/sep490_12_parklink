@@ -258,7 +258,7 @@ const AdminUsersPanel = () => {
             type="button"
             onClick={handleResetFilters}
             className="px-3.5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 border border-gray-200"
-            title="Đặt lại bộ lọc & Tải lại danh sách"
+            title={t('admin:users.actions.resetFilters')}
           >
             <RotateCcw className="w-3.5 h-3.5 text-gray-600" /> {t('admin:common.refresh', 'Làm mới')}
           </button>
@@ -275,7 +275,7 @@ const AdminUsersPanel = () => {
       {loading ? (
         <div className="py-16 text-center text-gray-500 text-sm flex flex-col items-center justify-center gap-3">
           <RefreshCw className="w-8 h-8 animate-spin text-neighbor-600" />
-          <span>Đang tải danh sách tài khoản...</span>
+          <span>{t('admin:users.loading')}</span>
         </div>
       ) : users.length === 0 ? (
         <div className="py-16 text-center text-gray-400">
@@ -313,7 +313,7 @@ const AdminUsersPanel = () => {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           onClick={() => handleViewUserDetail(u.id)}
-                          title="Xem chi tiết người dùng"
+                          title={t('admin:users.actions.viewDetail')}
                           className="p-1.5 bg-neighbor-50 hover:bg-neighbor-100 text-neighbor-800 rounded-lg border border-neighbor-200 transition"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -321,7 +321,7 @@ const AdminUsersPanel = () => {
 
                         <button
                           onClick={() => handleOpenEdit(u)}
-                          title="Chỉnh sửa thông tin tài khoản"
+                          title={t('admin:users.actions.edit')}
                           className="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg border border-blue-200 transition"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -364,7 +364,7 @@ const AdminUsersPanel = () => {
       {pagination.totalPages > 1 && (
         <div className="flex items-center justify-between border-t border-gray-200 pt-4 text-xs text-gray-600">
           <div>
-            Trang <strong>{pagination.currentPage}</strong> / {pagination.totalPages}
+            {t('admin:common.pagination', { current: pagination.currentPage, total: pagination.totalPages })}
           </div>
           <div className="flex gap-2">
             <button
@@ -372,14 +372,14 @@ const AdminUsersPanel = () => {
               onClick={() => fetchUsers(pagination.currentPage - 1)}
               className="px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition disabled:opacity-40 flex items-center gap-1 font-semibold"
             >
-              <ChevronLeft className="w-4 h-4" /> Trước
+              <ChevronLeft className="w-4 h-4" /> {t('common:actions.previous')}
             </button>
             <button
               disabled={pagination.currentPage >= pagination.totalPages || loading}
               onClick={() => fetchUsers(pagination.currentPage + 1)}
               className="px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition disabled:opacity-40 flex items-center gap-1 font-semibold"
             >
-              Sau <ChevronRight className="w-4 h-4" />
+              {t('common:actions.next')} <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>

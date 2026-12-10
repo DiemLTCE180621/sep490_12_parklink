@@ -111,7 +111,7 @@ const PolicyPage = () => {
               onClick={fetchPolicies}
               className="px-4 py-2 bg-neighbor-600 hover:bg-neighbor-700 text-white font-medium text-xs rounded-xl shadow-xs transition"
             >
-              Thử lại
+              {t('actions.retry')}
             </button>
           </div>
         ) : (

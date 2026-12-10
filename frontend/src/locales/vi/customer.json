@@ -89,7 +89,8 @@
       "viewRequestDetail": "Xem Chi Tiết Yêu Cầu",
       "submittedDate": "Ngày gửi",
       "vehicle": "Phương tiện",
-      "parkingSpot": "Vị trí đỗ"
+      "parkingSpot": "Vị trí đỗ",
+      "unassignedParkingSpot": "Vị trí tự do"
     }
   },
   "reservations": {
@@ -847,6 +848,7 @@
       "missingAddress": "Hồ sơ của bạn chưa có Địa chỉ. Vui lòng bổ sung để ghi trên Hợp đồng thuê bãi xe.",
       "updateProfile": "Cập nhật hồ sơ",
       "idCardLabel": "Số CCCD / CMND",
+      "idCardPhoto": "Ảnh CCCD / CMND {{number}}",
       "idCardPlaceholder": "Nhập 9 hoặc 12 chữ số ghi trên thẻ CCCD / CMND",
       "idCardHint": "Số CCCD/CMND được dùng để xác lập hợp đồng thuê bãi xe."
     },
@@ -857,7 +859,8 @@
       "presetHint": "Gợi ý loại xe:",
       "plateLabel": "Biển kiểm soát (Biển số xe)",
       "platePlaceholder": "VD: 65A-123.45",
-      "plateHint": "Biển số dùng để đối chiếu xe ra vào bãi và ghi nhận trên hợp đồng."
+      "plateHint": "Biển số dùng để đối chiếu xe ra vào bãi và ghi nhận trên hợp đồng.",
+      "photo": "Ảnh phương tiện {{number}}"
     },
     "startDateSection": {
       "title": "Thời gian bắt đầu gửi xe",
