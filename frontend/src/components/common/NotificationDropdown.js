@@ -125,7 +125,7 @@ const NotificationDropdown = () => {
     if (!socket) return;
 
     const handleRealtimeNotification = (payload) => {
-      console.log('🔔 [Realtime Socket Notification Nhận được]:', payload);
+      console.log('[Realtime Socket Notification Nhận được]:', payload);
       //incease unread
       setUnreadCount((prev) => prev + 1);
 

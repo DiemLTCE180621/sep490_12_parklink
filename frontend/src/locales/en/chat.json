@@ -8,7 +8,7 @@
   "window": {
     "brand": "ParkLink Chat",
     "selectPrompt": "Select a conversation to start messaging.",
-    "noMessagesYet": "No messages yet. Say hello! 👋",
+    "noMessagesYet": "No messages yet. Say hello!",
     "backToList": "Back to conversations"
   },
   "input": {

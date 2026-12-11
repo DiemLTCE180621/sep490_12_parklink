@@ -76,9 +76,9 @@ const GlobalBroadcastAlerts = () => {
     if (!socket) return;
 
     const handleSystemNotification = (payload) => {
-      console.log('⚡ [Global Alert] Nhận sự kiện system_notification:', payload);
+      console.log('[Global Alert] Nhận sự kiện system_notification:', payload);
 
-      // 🛡️ CƠ CHẾ MIỄN NHIỄM CHO ADMIN:
+      // Cơ chế miễn nhiệm cho Admin:
       // Admin không bị modal khẩn cấp hay banner chặn web của chính mình khi gửi broadcast toàn hệ thống.
       // Chỉ nhận khi đây là thông báo kiểm thử (Test Self) gửi riêng cho Admin.
       const isAdmin = user?.role?.name === 'ADMIN';
@@ -87,7 +87,7 @@ const GlobalBroadcastAlerts = () => {
         (typeof payload.title === 'string' && payload.title.startsWith('[TEST]'));
 
       if (isAdmin && !isTestForAdmin) {
-        console.log('🛡️ [Admin Immunity] Bỏ qua thông báo hệ thống trên web của Admin');
+        console.log('[Admin Immunity] Bỏ qua thông báo hệ thống trên web của Admin');
         return;
       }
 
@@ -150,7 +150,6 @@ const GlobalBroadcastAlerts = () => {
 
   return (
     <>
-      {/* ─── 1. BANNER NỔI TRÊN ĐẦU WEB (MỨC ĐỘ: QUAN TRỌNG) ─── */}
       {bannerAlert && (
         <div className="bg-amber-500 text-slate-950 px-4 py-3 shadow-md sticky top-0 z-[9990] animate-in slide-in-from-top duration-200 border-b-2 border-amber-700">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
@@ -189,7 +188,6 @@ const GlobalBroadcastAlerts = () => {
         </div>
       )}
 
-      {/* ─── 2. MODAL CHẶN MÀN HÌNH (MỨC ĐỘ: KHẨN CẤP - TO, KHÔNG BO GÓC) ─── */}
       {emergencyModal && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-none w-[95vw] md:w-[70vw] max-w-[1400px] h-[75vh] md:h-[80vh] p-6 sm:p-10 shadow-2xl border-4 border-rose-600 space-y-6 relative animate-in zoom-in-95 duration-200 flex flex-col">
@@ -232,7 +230,6 @@ const GlobalBroadcastAlerts = () => {
         </div>
       )}
 
-      {/* ─── 3. POP-UP TOAST NỔI Ở GÓC MÀN HÌNH WEB ─── */}
       <div className="fixed top-20 right-4 sm:right-6 z-[9980] flex flex-col gap-3 max-w-sm w-full pointer-events-none">
         {toasts.map((toast) => {
           const isEmergency = toast.priority?.includes('Khẩn cấp');
@@ -319,7 +316,6 @@ const GlobalBroadcastAlerts = () => {
         })}
       </div>
 
-      {/* ─── 4. MODAL CHI TIẾT NỘI DUNG ĐẦY ĐỦ ─── */}
       <NotificationDetailModal
         isOpen={Boolean(detailModalNotification)}
         onClose={() => setDetailModalNotification(null)}

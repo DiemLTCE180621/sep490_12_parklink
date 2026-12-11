@@ -328,10 +328,10 @@ class EmailService {
           subject: subject,
           html: htmlContent
         });
-        console.log(`✉️ [EMAIL SENT] Đã gửi email thành công tới ${toEmail}`);
+        console.log(`[EMAIL SENT] Đã gửi email thành công tới ${toEmail}`);
         return { success: true, simulated: false };
       } catch (err) {
-        console.error(`❌ [EMAIL ERROR] Lỗi khi gửi email tới ${toEmail}:`, err.message);
+        console.error(`[EMAIL ERROR] Lỗi khi gửi email tới ${toEmail}:`, err.message);
       }
     }
 
@@ -341,7 +341,7 @@ class EmailService {
     console.log(`Tới Email: ${toEmail}`);
     console.log(`Tiêu đề: ${subject}`);
     if (tempPassword) {
-      console.log(`🔑 MẬT KHẨU NGUYÊN BẢN ĐƯỢC TẠO: ${tempPassword}`);
+      console.log(`MẬT KHẨU NGUYÊN BẢN ĐƯỢC TẠO: ${tempPassword}`);
     }
     console.log('==================================================\n');
 
