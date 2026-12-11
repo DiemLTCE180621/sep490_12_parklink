@@ -8,7 +8,7 @@
   "window": {
     "brand": "ParkLink Chat",
     "selectPrompt": "Chọn một cuộc trò chuyện để bắt đầu nhắn tin.",
-    "noMessagesYet": "Chưa có tin nhắn nào. Hãy gửi lời chào! 👋",
+    "noMessagesYet": "Chưa có tin nhắn nào. Hãy gửi lời chào!",
     "backToList": "Quay lại danh sách cuộc trò chuyện"
   },
   "input": {

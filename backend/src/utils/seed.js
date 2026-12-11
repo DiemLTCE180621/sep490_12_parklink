@@ -20,7 +20,7 @@ async function seedAll() {
         create: role
       });
     }
-    console.log('✅ 1. Roles hoàn tất.');
+    console.log('1. Roles hoàn tất.');
 
     // 2. Tài khoản Admin mặc định
     const adminRole = await prisma.role.findUnique({ where: { name: 'ADMIN' } });
@@ -43,9 +43,9 @@ async function seedAll() {
             requires_password_change: false
           }
         });
-        console.log(`✅ 2. Admin tạo mới (${adminEmail} | Pass: Admin@123456).`);
+        console.log(`2. Admin tạo mới (${adminEmail} | Pass: Admin@123456).`);
       } else {
-        console.log(`ℹ️ 2. Admin đã tồn tại (${adminEmail}).`);
+        console.log(`2. Admin đã tồn tại (${adminEmail}).`);
       }
     }
 
@@ -66,7 +66,7 @@ async function seedAll() {
         create: item
       });
     }
-    console.log('✅ 3. Amenities hoàn tất.');
+    console.log('3. Amenities hoàn tất.');
 
     // 4. Biểu phí nền tảng (Platform Fees)
     const platformFees = [
@@ -104,7 +104,7 @@ async function seedAll() {
         await prisma.platform_Fee.create({ data: fee });
       }
     }
-    console.log('✅ 4. Platform Fees hoàn tất.');
+    console.log('4. Platform Fees hoàn tất.');
 
     // 5. Chính sách hệ thống (System Policies)
     const policies = [
@@ -170,7 +170,7 @@ async function seedAll() {
         create: policy
       });
     }
-    console.log('✅ 5. System Policies hoàn tất.');
+    console.log('5. System Policies hoàn tất.');
 
     // 6. Danh mục Loại phương tiện (Vehicle Types)
     const vehicleTypes = [
@@ -207,7 +207,7 @@ async function seedAll() {
         create: vt
       });
     }
-    console.log('✅ 6. Vehicle Types hoàn tất.');
+    console.log('6. Vehicle Types hoàn tất.');
 
     console.log('Khởi tạo dữ liệu hệ thống hoàn tất!');
   } catch (error) {

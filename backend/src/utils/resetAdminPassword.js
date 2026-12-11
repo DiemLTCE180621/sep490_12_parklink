@@ -14,9 +14,9 @@ async function resetAdminPassword() {
       data: { password_hash }
     });
 
-    console.log(`✅ Đã đặt lại mật khẩu cho ${email} thành công! Mật khẩu mới: ${newPassword}`);
+    console.log(`Đã đặt lại mật khẩu cho ${email} thành công! Mật khẩu mới: ${newPassword}`);
   } catch (error) {
-    console.error('❌ Lỗi reset mật khẩu:', error.message);
+    console.error('Lỗi reset mật khẩu:', error.message);
   } finally {
     await prisma.$disconnect();
   }
